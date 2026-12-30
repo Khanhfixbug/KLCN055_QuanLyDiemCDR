@@ -1,0 +1,336 @@
+﻿@model IEnumerable<KLCN055_QuanLyDiemCDR.Areas.SinhVien.Data.DiemSinhVienViewModel>
+@{
+    ViewBag.Title = "Kết quả học tập";
+    Layout = "~/Areas/SinhVien/Views/Shared/_LayoutSV.cshtml";
+    var sv = ViewBag.ThongTinSV;
+
+    var danhSach = Model?.ToList()
+        ?? new List<KLCN055_QuanLyDiemCDR.Areas.SinhVien.Data.DiemSinhVienViewModel>();
+
+    int tongSoMon = danhSach.Count;
+    int monDat = danhSach.Count(m => m.KetQuaDatCDR == "ĐẠT");
+    int monKhongDat = danhSach.Count(m => m.KetQuaDatCDR == "KHÔNG ĐẠT");
+    int soChoCongBo = danhSach.Count(m => !m.DaCongBo);          // ← MỚI
+
+    decimal tongTinChi = 0, tongDiemTC = 0;
+    foreach (var m in danhSach)
+    {
+        // Chỉ tính GPA tích lũy từ các môn ĐÃ công bố điểm
+        if (m.DaCongBo && m.DiemGPATongKet.HasValue)
+        {
+            int soTC = m.SoTinChi ?? 0;
+            tongTinChi += soTC;
+            tongDiemTC += m.DiemGPATongKet.Value * soTC;
+        }
+    }
+    decimal gpaTichLuy = tongTinChi > 0 ? Math.Round(tongDiemTC / tongTinChi, 2) : 0m;
+
+    // Xếp loại học lực theo thang 10 (Thông tư 08/2021/TT-BGDĐT):
+    // 9,0–10 Xuất sắc; 8,0–<9,0 Giỏi; 7,0–<8,0 Khá; 5,0–<7,0 Trung bình; 4,0–<5,0 Yếu; <4,0 Kém
+    string xepLoai = tongTinChi == 0 ? "Chưa có dữ liệu"
+                   : gpaTichLuy >= 9.0m ? "Xuất sắc"
+                   : gpaTichLuy >= 8.0m ? "Giỏi"
+                   : gpaTichLuy >= 7.0m ? "Khá"
+                   : gpaTichLuy >= 5.0m ? "Trung bình"
+                   : gpaTichLuy >= 4.0m ? "Yếu"
+                   : "Kém";
+
+    string mauXepLoai = tongTinChi == 0 ? "default"
+                      : gpaTichLuy >= 9.0m ? "success"
+                      : gpaTichLuy >= 8.0m ? "primary"
+                      : gpaTichLuy >= 7.0m ? "info"
+                      : gpaTichLuy >= 5.0m ? "warning"
+                      : "danger";
+}
+
+<div class="container-fluid" style="margin-top:15px;">
+
+    @* ===== HEADER (Bootstrap 3) ===== *@
+    <div style="margin-bottom:15px; overflow:hidden;">
+        <h3 class="text-primary" style="margin:0; display:inline-block;">
+            <i class="glyphicon glyphicon-graduation-cap"></i> Kết Quả Học Tập (GPA &amp; OBE)
+        </h3>
+    </div>
+
+    @* ===== THÔNG BÁO CHƯA ĐỌC (VD: điểm lớp đã được công bố) ===== *@
+    @{ var dsThongBao = ViewBag.ThongBao as System.Data.DataTable; }
+    @if (dsThongBao != null && dsThongBao.Rows.Count > 0)
+    {
+        <div class="alert alert-info" id="svThongBao">
+            <button type="button" class="btn btn-xs btn-default pull-right" id="btnDaDocTB">Đã xem</button>
+            <strong><i class="glyphicon glyphicon-bell"></i> Thông báo mới (@dsThongBao.Rows.Count)</strong>
+            <ul style="margin:6px 0 0 0; padding-left:18px;">
+                @foreach (System.Data.DataRow r in dsThongBao.Rows)
+                {
+                    <li>@r["NoiDung"] <small class="text-muted">(@(r["NgayGui"] is DateTime ng ? ng.ToString("dd/MM/yyyy HH:mm") : ""))</small></li>
+                }
+            </ul>
+        </div>
+    }
+
+    @* ===== CARD THỐNG KÊ ===== *@
+    <div class="row" style="margin-bottom:15px;">
+        <div class="col-md-3">
+            <div class="panel panel-default">
+                <div class="panel-body text-center">
+                    <h5 class="text-muted">Tổng số học phần</h5>
+                    <h2 class="text-primary">@tongSoMon</h2>
+                    <small>Chờ công bố: <strong>@soChoCongBo</strong></small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="panel panel-success">
+                <div class="panel-body text-center">
+                    <h5 class="text-muted">CĐR ĐẠT</h5>
+                    <h2 class="text-success">@monDat</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="panel panel-danger">
+                <div class="panel-body text-center">
+                    <h5 class="text-muted">CĐR KHÔNG ĐẠT</h5>
+                    <h2 class="text-danger">@monKhongDat</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="panel panel-@mauXepLoai">
+                <div class="panel-body text-center">
+                    <h5 class="text-muted">GPA Tích Lũy</h5>
+                    <h2><strong>@gpaTichLuy.ToString("0.##")</strong></h2>
+                    <small>Xếp loại: <strong>@xepLoai</strong></small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ===== BỘ LỌC + TÌM KIẾM ===== *@
+    <div class="panel panel-default">
+        <div class="panel-body" style="padding:10px;">
+            <div class="row">
+                <div class="col-md-4">
+                    <input type="text" id="txtTimMon" class="form-control"
+                           placeholder="Tìm theo mã lớp HP hoặc tên học phần..." />
+                </div>
+                <div class="col-md-3">
+                    <select id="ddlKetQua" class="form-control">
+                        <option value="">-- Tất cả kết quả --</option>
+                        <option value="dat">ĐẠT CĐR</option>
+                        <option value="khongdat">KHÔNG ĐẠT</option>
+                        <option value="chocongbo">Chờ công bố điểm</option>
+                        <option value="chua">Chưa có kết quả</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="ddlHocKy" class="form-control">
+                        <option value="">-- Tất cả học kỳ --</option>
+                        @foreach (var hk in danhSach.Select(m => m.HocKy + " - " + m.NamHoc).Distinct())
+                        {
+                            <option>@hk</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-default btn-block" onclick="resetFilter()">
+                        <i class="glyphicon glyphicon-refresh"></i> Làm mới
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ===== BẢNG KẾT QUẢ CHI TIẾT ===== *@
+    <div class="panel panel-primary">
+        <div class="panel-heading">
+            <h4 class="panel-title">
+                <i class="glyphicon glyphicon-list-alt"></i> Bảng điểm chi tiết theo học phần
+            </h4>
+        </div>
+        <div class="panel-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover" id="tblDiemSV">
+                    <thead style="background:#337ab7; color:#fff;">
+                        <tr>
+                            <th class="text-center" style="width:50px">STT</th>
+                            <th class="text-center" style="width:120px">Mã Lớp HP</th>
+                            <th>Tên Học Phần</th>
+                            <th class="text-center" style="width:60px">Số TC</th>
+                            <th class="text-center" style="width:130px">Học Kỳ / Năm</th>
+                            <th class="text-center" style="width:100px">Điểm quá trình</th>
+                            <th class="text-center" style="width:100px">Điểm cuối kỳ</th>
+                            <th class="text-center" style="width:90px">GPA</th>
+                            <th class="text-center" style="width:110px">CĐR HP</th>
+                            <th class="text-center" style="width:100px" title="Học phần cốt lõi: điểm tổng kết từ 4,0 và đạt mọi CLO (QĐ 5396)">Kết luận HP</th>
+                            <th class="text-center" style="width:110px">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (danhSach.Any())
+                        {
+                            int stt = 1;
+                            foreach (var item in danhSach)
+                            {
+                                string kq = item.KetQuaDatCDR ?? "";
+
+                                // Phân biệt 4 trạng thái: dat / khongdat / chocongbo / chua
+                                string trangThai = !item.DaCongBo ? "chocongbo"
+                                                 : kq == "ĐẠT" ? "dat"
+                                                 : kq == "KHÔNG ĐẠT" ? "khongdat"
+                                                 : "chua";
+                                <tr data-malop="@item.MaLopHP?.ToLower()"
+                                    data-mon="@item.TenMonHoc?.ToLower()"
+                                    data-kq="@trangThai"
+                                    data-hk="@(item.HocKy) - @(item.NamHoc)">
+                                    <td class="text-center stt">@(stt++)</td>
+                                    <td class="text-center">
+                                        <strong class="text-primary">@item.MaLopHP</strong>
+                                    </td>
+                                    <td>@item.TenMonHoc</td>
+                                    <td class="text-center">
+                                        <span class="label label-default">@item.SoTinChi</span>
+                                    </td>
+                                    <td class="text-center">
+                                        HK @item.HocKy<br /><small>(@item.NamHoc)</small>
+                                    </td>
+                                    <td class="text-center">@(item.DiemQuaTrinh?.ToString("0.##") ?? "—")</td>
+                                    <td class="text-center">@(item.DiemCuoiKy?.ToString("0.##") ?? (item.ChoDiemThi ? "Chờ thi" : "—"))</td>
+                                    <td class="text-center">
+                                        <strong style="font-size:14px;">@(item.DiemGPATongKet?.ToString("0.##") ?? "—")</strong>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (!item.DaCongBo)
+                                        {
+                                            <span class="label label-warning" style="font-size:11px;">
+                                                <i class="glyphicon glyphicon-lock"></i> Chờ công bố
+                                            </span>
+                                        }
+                                        else if (item.ChoDiemThi)
+                                        {
+                                            <span class="label label-info" style="font-size:11px;">
+                                                <i class="glyphicon glyphicon-time"></i> Chờ điểm thi tập trung
+                                            </span>
+                                        }
+                                        else if (kq == "ĐẠT")
+                                        {
+                                            <span class="label label-success" style="font-size:12px;">
+                                                <i class="glyphicon glyphicon-ok"></i> ĐẠT
+                                            </span>
+                                        }
+                                        else if (kq == "KHÔNG ĐẠT")
+                                        {
+                                            <span class="label label-danger" style="font-size:12px;">
+                                                <i class="glyphicon glyphicon-remove"></i> KHÔNG ĐẠT
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="label label-default" style="font-size:11px;">Chưa có kết quả</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (item.KetLuanHocPhan == "Đậu")
+                                        {
+                                            <span class="label label-success" style="font-size:12px;">Đậu</span>
+                                        }
+                                        else if (item.KetLuanHocPhan == "Rớt")
+                                        {
+                                            <span class="label label-danger" style="font-size:12px;" title="Phải đăng ký học lại">Rớt</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (item.DaCongBo && !item.ChoDiemThi)
+                                        {
+                                            <a href="@Url.Action("ChiTiet", "SinhVien",
+                                                  new { area = "SinhVien", lopHocPhanId = item.LopHocPhanId })"
+                                               class="btn btn-xs btn-info"
+                                               title="Xem chi tiết CLO của học phần này">
+                                                <i class="glyphicon glyphicon-zoom-in"></i> Xem CDR
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-xs btn-default" disabled
+                                                    title="@(item.ChoDiemThi ? "Chờ BCN Khoa công bố điểm thi tập trung" : "Điểm chưa được BCN Khoa công bố")">
+                                                <i class="glyphicon glyphicon-lock"></i> Khóa
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="11" class="text-center text-muted" style="padding:30px;">
+                                    <i class="glyphicon glyphicon-info-sign"></i>
+                                    Bạn chưa có dữ liệu điểm học phần nào trong hệ thống.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @* ===== GHI CHÚ NGHIỆP VỤ ===== *@
+    <div class="alert alert-info" style="font-size:12px;">
+        <i class="glyphicon glyphicon-info-sign"></i>
+        <strong>Ghi chú:</strong>
+        <ul style="margin-bottom:0; padding-left:20px;">
+            <li>Thang điểm GPA: 0 – 10.</li>
+            <li>Điểm chỉ hiển thị sau khi <strong>BCN Khoa công bố</strong> (bước 4 của luồng ký duyệt); trước đó hệ thống che điểm và gắn nhãn "Chờ công bố".</li>
+            <li>Mỗi CLO có ngưỡng đạt riêng (<code>NguongDatPhanTram</code>, mặc định 40% ≙ 4.0 hệ 10); kết quả ĐẠT/KHÔNG ĐẠT xét theo ngưỡng từng CLO.</li>
+            <li>Bấm <strong>"Xem CDR"</strong> để xem chi tiết từng chuẩn đầu ra (CLO) và mức đạt của bạn.</li>
+        </ul>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Chuẩn hóa để so khớp: bộ gõ có thể gửi chữ có dấu dạng tổ hợp (NFD) khác dữ liệu (NFC) -> bỏ dấu, chữ thường
+        function chuanHoa(s) {
+            return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
+                .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+        function applyFilter() {
+            var q = chuanHoa($('#txtTimMon').val());
+            var kq = $('#ddlKetQua').val();
+            var hk = $('#ddlHocKy').val();
+            var stt = 1;
+            $('#tblDiemSV tbody tr').each(function () {
+                var r = $(this);
+                // attr thay cho data(): data() tự đổi mã toàn số thành Number
+                var malop = chuanHoa(r.attr('data-malop')), mon = chuanHoa(r.attr('data-mon'));
+                var matchQ = q === '' || malop.indexOf(q) >= 0 || mon.indexOf(q) >= 0;
+                var matchKQ = kq === '' || r.data('kq') === kq;
+                var matchHK = hk === '' || r.data('hk') === hk;
+                if (matchQ && matchKQ && matchHK) {
+                    r.show();
+                    r.find('.stt').text(stt++);
+                } else {
+                    r.hide();
+                }
+            });
+        }
+        function resetFilter() {
+            $('#txtTimMon').val('');
+            $('#ddlKetQua').val('');
+            $('#ddlHocKy').val('');
+            applyFilter();
+        }
+        $(function () {
+            $('#txtTimMon, #ddlKetQua, #ddlHocKy').on('input change', applyFilter);
+            // Đánh dấu đã đọc toàn bộ thông báo rồi ẩn khối
+            $('#btnDaDocTB').on('click', function () {
+                $.post('@Url.Action("DanhDauDaDoc", "SinhVien", new { area = "SinhVien" })').always(function () { $('#svThongBao').slideUp(150); });
+            });
+        });
+    </script>
+}

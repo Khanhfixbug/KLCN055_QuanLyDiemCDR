@@ -1,0 +1,80 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CLOPLODto>
+@{
+    ViewBag.Title = "Ma trận CLO – PLO";
+    var dsCLO = ViewBag.DsCLO as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CLOFullDto>;
+    var dsCTDT = ViewBag.DsCTDT as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CTDTDto>;
+}
+<div class="page-card">
+    <h2 class="page-title">Ma Trận CLO – PLO</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+    <div class="table-responsive" style="max-height:400px;overflow-y:auto">
+        <table class="table table-cdr table-hover" style="margin-bottom:0">
+            <thead><tr><th>Mã CLO</th><th>Mã học phần</th><th>Tên môn học</th><th>Mã PLO</th></tr></thead>
+            <tbody>
+                @foreach (var x in Model)
+                {
+                    <tr class="row-lk" data-clo="@x.CLOId" data-plo="@x.PLOId">
+                        <td><b>@x.MaCLO</b></td>
+                        <td>@x.MaHocPhan</td>
+                        <td>@x.TenMonHoc</td>
+                        <td>@x.MaPLO</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">Thiết lập quan hệ CLO – PLO</div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("ThemLienKet", "OBE", new { area = "TBM" }, FormMethod.Post, new { @class = "form-inline" }))
+        {
+            @Html.AntiForgeryToken()
+            <label style="font-weight:600;margin-right:6px">CLO:</label>
+            <select name="CLOId" id="selCLO" class="form-control" style="width:420px;margin-right:12px">
+                @foreach (var c in dsCLO)
+                {
+                    <option value="@c.CLOId">@c.MaHocPhan | @c.MaCLO</option>
+}
+            </select>
+            <label style="font-weight:600;margin-right:6px">PLO:</label>
+            <select name="PLOId" id="selPLO" class="form-control" style="width:140px;margin-right:12px">
+                <option value="">-- Chọn PLO --</option>
+            </select>
+            <button class="btn btn-them">Thêm liên kết</button>
+        }
+        @using (Html.BeginForm("XoaLienKet", "OBE", new { area = "TBM" }, FormMethod.Post, new { @class = "form-inline", style = "margin-top:8px" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="CLOId" id="hidLkClo" />
+            <input type="hidden" name="PLOId" id="hidLkPlo" />
+            <button type="submit" class="btn btn-xoa" id="btnXoaLk" disabled>Xóa liên kết đang chọn</button>
+            <a href="@Url.Action("MaTranCLOPLO", new { area = "TBM" })" class="btn btn-default">Làm mới</a>
+        }
+    </div>
+</div>
+@section scripts {
+    <script>
+    $(function () {
+        function napPLO() {
+            var cloId = $('#selCLO').val();
+            if (!cloId) return;
+            $.getJSON('@Url.Action("LayPLOTheoCLO", "OBE", new { area = "TBM" })', { cloId: cloId }, function (ds) {
+                var $s = $('#selPLO').empty().append('<option value="">-- Chọn PLO --</option>');
+                $.each(ds, function (i, p) { $s.append($('<option>').val(p.PLOId).text(p.MaPLO)); });
+            });
+        }
+        $('#selCLO').on('change', napPLO);
+        napPLO();
+
+        $('.row-lk').on('click', function () {
+            var d = $(this).data();
+            $('#hidLkClo').val(d.clo); $('#hidLkPlo').val(d.plo); $('#btnXoaLk').prop('disabled', false);
+            $('.row-lk').css('background', ''); $(this).css('background', '#eaf2f8');
+        });
+    });
+    </script>
+}

@@ -1,0 +1,257 @@
+﻿@using System.Linq
+@using System.Collections.Generic
+@{
+    ViewBag.Title = "Chi tiết đề cương";
+    var ds = ViewBag.ChiTiet as System.Data.DataSet;
+
+    var thongTin = (ds != null && ds.Tables.Count > 0) ? ds.Tables[0] : null;
+    var mucTieu = (ds != null && ds.Tables.Count > 1) ? ds.Tables[1] : null;
+    var clo = (ds != null && ds.Tables.Count > 2) ? ds.Tables[2] : null;
+    var chuong = (ds != null && ds.Tables.Count > 3) ? ds.Tables[3] : null;
+    var phuongPhap = (ds != null && ds.Tables.Count > 4) ? ds.Tables[4] : null;
+    var taiLieu = (ds != null && ds.Tables.Count > 5) ? ds.Tables[5] : null;
+    var danhGia = (ds != null && ds.Tables.Count > 6) ? ds.Tables[6] : null;
+    var lichSu = (ds != null && ds.Tables.Count > 7) ? ds.Tables[7] : null;
+    var tenHocPhanTheoMa = ViewBag.TenHocPhanTheoMa as Dictionary<string, string>
+        ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    var danhGiaTheoNhom = new List<List<System.Data.DataRow>>();
+    var nhomDanhGiaMap = new Dictionary<string, List<System.Data.DataRow>>(StringComparer.OrdinalIgnoreCase);
+    if (danhGia != null)
+    {
+        foreach (System.Data.DataRow row in danhGia.Rows)
+        {
+            var maNhom = Convert.ToString(row["MaLoaiNhom"]).Trim();
+            List<System.Data.DataRow> cacDong;
+            if (!nhomDanhGiaMap.TryGetValue(maNhom, out cacDong))
+            {
+                cacDong = new List<System.Data.DataRow>();
+                nhomDanhGiaMap.Add(maNhom, cacDong);
+                danhGiaTheoNhom.Add(cacDong);
+            }
+            cacDong.Add(row);
+        }
+    }
+    // Tra tên theo CTĐT để xử lý cả dữ liệu cũ chỉ lưu mã và dữ liệu mới "Tên (Mã)".
+    Func<object, string> hienThiTenHocPhan = o => string.Join(", ",
+        Convert.ToString(o ?? "").Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(x =>
+            {
+                var item = x.Trim();
+                var viTriMoNgoac = item.LastIndexOf('(');
+                var ma = viTriMoNgoac > 0 && item.EndsWith(")")
+                    ? item.Substring(viTriMoNgoac + 1, item.Length - viTriMoNgoac - 2).Trim()
+                    : item;
+                string ten;
+                if (tenHocPhanTheoMa.TryGetValue(ma, out ten)) return ten;
+                return viTriMoNgoac > 0 && item.EndsWith(")") ? item.Substring(0, viTriMoNgoac).Trim() : item;
+            })
+            .Where(x => x.Length > 0));
+}
+
+<style>
+    .dc-assessment-title {
+        color: #203b55;
+        font-weight: 700;
+    }
+
+    .dc-assessment-criteria {
+        margin-top: 5px;
+        color: #52677c;
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: pre-line;
+    }
+
+    .dc-assessment-empty {
+        color: #8998a8;
+        font-size: 12px;
+        font-style: italic;
+    }
+</style>
+
+<div class="page-card" style="margin:20px">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px">
+        <h2 style="margin:0">CHI TIẾT ĐỀ CƯƠNG HỌC PHẦN</h2>
+        <button type="button" onclick="window.close()" class="btn btn-default">Đóng tab</button>
+    </div>
+
+    @if (thongTin != null && thongTin.Rows.Count > 0)
+    {
+        var r = thongTin.Rows[0];
+
+        <div class="panel-head" style="background:#3498db;color:#fff;border-radius:4px">1. THÔNG TIN CHUNG</div>
+        <table class="table table-cdr">
+            <tr><td style="width:220px"><b>Mã học phần</b></td><td>@r["MaHocPhan"]</td><td style="width:220px"><b>Tên môn học</b></td><td>@r["TenMonHoc"]</td></tr>
+            <tr><td><b>Tên tiếng Anh</b></td><td colspan="3">@r["TenTiengAnh"]</td></tr>
+            <tr><td><b>Số tín chỉ</b></td><td>@r["SoTinChi"] (LT: @r["SoTinChiLyThuyet"] · TH: @r["SoTinChiThucHanh"])</td><td><b>Số tiết / giờ</b></td><td>LT: @r["SoTietLyThuyet"] · TH: @r["SoTietTH"] · Tự học: @r["SoGioTuHoc"]</td></tr>
+            <tr><td><b>Đơn vị phụ trách</b></td><td>@r["DonViPhuTrach"]</td><td><b>Trạng thái</b></td><td><span class="badge-role" style="background:#9b59b6">@r["TrangThai"]</span></td></tr>
+            <tr><td><b>Mô tả học phần</b></td><td colspan="3">@r["MoTaHocPhan"]</td></tr>
+            <tr><td><b>Tiên quyết / Học trước / Song hành</b></td><td colspan="3">@hienThiTenHocPhan(r["HocPhanTienQuyet"]) / @hienThiTenHocPhan(r["HocPhanHocTruoc"]) / @hienThiTenHocPhan(r["HocPhanSongHanh"])</td></tr>
+            <tr><td><b>Người lập / Người duyệt</b></td><td colspan="3">@r["NguoiLap"] / @r["NguoiDuyet"]</td></tr>
+            <tr><td><b>Lần phê duyệt</b></td><td>@r["LanPheDuyet"]</td><td><b>Ngày duyệt</b></td><td>@(r["NgayDuyet"] != DBNull.Value ? Convert.ToDateTime(r["NgayDuyet"]).ToString("dd/MM/yyyy HH:mm") : "—")</td></tr>
+        </table>
+
+        <h4>2. Mục tiêu học phần (G)</h4>
+        <table class="table table-cdr">
+            <thead><tr><th>Mã MT</th><th>Mô tả</th><th>PLO liên quan</th><th class="text-center">Mức NL</th></tr></thead>
+            <tbody>
+                @if (mucTieu == null || mucTieu.Rows.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-muted">Chưa khai báo mục tiêu.</td></tr>
+                }
+                else
+                {
+                    foreach (System.Data.DataRow row in mucTieu.Rows)
+                    {
+                        <tr><td><b>@row["MaMucTieu"]</b></td><td>@row["MoTa"]</td><td>@row["PLOLienQuan"]</td><td class="text-center">@row["MucNangLuc"]</td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <h4>3. Chuẩn đầu ra CLO + ánh xạ PLO</h4>
+        <table class="table table-cdr">
+            <thead><tr><th>Mã CLO</th><th>Mô tả</th><th class="text-center">MĐNL CN</th><th class="text-center">MĐNL KS</th><th class="text-center">Ngưỡng</th><th>Mục tiêu</th><th>Ánh xạ PLO</th></tr></thead>
+            <tbody>
+                @if (clo == null || clo.Rows.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted">Chưa có CLO.</td></tr>
+                }
+                else
+                {
+                    foreach (System.Data.DataRow row in clo.Rows)
+                    {
+                        <tr><td><b>@row["MaCLO"]</b></td><td>@row["MoTa"]</td><td class="text-center">@row["MucDoNangLuc_CuNhan"]</td><td class="text-center">@row["MucDoNangLuc_KySu"]</td><td class="text-center">@row["NguongDatPhanTram"]</td><td>@row["MaMucTieu"]</td><td>@row["DanhSachPLO"]</td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <h4>4. Chương học</h4>
+        <table class="table table-cdr">
+            <thead><tr><th class="text-center">TT</th><th>Tên chương</th><th class="text-center">Tiết LT</th><th class="text-center">Tiết TH</th><th class="text-center">Tự học</th><th>CLO đáp ứng</th></tr></thead>
+            <tbody>
+                @if (chuong == null || chuong.Rows.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted">Chưa khai báo chương.</td></tr>
+                }
+                else
+                {
+                    foreach (System.Data.DataRow row in chuong.Rows)
+                    {
+                        <tr><td class="text-center">@row["ThuTu"]</td><td>@row["TenChuong"]</td><td class="text-center">@row["SoTietLyThuyet"]</td><td class="text-center">@row["SoTietTH"]</td><td class="text-center">@row["SoGioTuHoc"]</td><td>@row["CLODapUng"]</td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <h4>5. Phương pháp dạy & học</h4>
+        <table class="table table-cdr">
+            <thead><tr><th>Phương pháp</th><th>Cách học</th><th>CLO kiến thức</th><th>CLO cá nhân</th><th>CLO nhóm</th><th>CLO tự chủ</th></tr></thead>
+            <tbody>
+                @if (phuongPhap == null || phuongPhap.Rows.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted">Chưa khai báo phương pháp.</td></tr>
+                }
+                else
+                {
+                    foreach (System.Data.DataRow row in phuongPhap.Rows)
+                    {
+                        <tr><td>@row["TenPhuongPhap"]</td><td>@row["TenCachHoc"]</td><td>@row["CloKienThuc"]</td><td>@row["CloKyNangCaNhan"]</td><td>@row["CloNhom"]</td><td>@row["CloTuChu"]</td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <h4>6. Tài liệu học liệu</h4>
+        <table class="table table-cdr">
+            <thead><tr><th class="text-center">TT</th><th>Tên tài liệu</th><th>Loại</th></tr></thead>
+            <tbody>
+                @if (taiLieu == null || taiLieu.Rows.Count == 0)
+                {
+                    <tr><td colspan="3" class="text-center text-muted">Chưa khai báo tài liệu.</td></tr>
+                }
+                else
+                {
+                    foreach (System.Data.DataRow row in taiLieu.Rows)
+                    {
+                        <tr><td class="text-center">@row["ThuTu"]</td><td>@row["TenTaiLieu"]</td><td>@row["LoaiTaiLieu"]</td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <h4>7. Kế hoạch đánh giá</h4>
+        <p class="text-muted"><small>Tỷ lệ nhóm được tính một lần cho cả nhóm, không cộng lại theo số bài kiểm tra.</small></p>
+        <table class="table table-cdr">
+            <thead><tr><th>Nhóm đánh giá</th><th class="text-center">Tỷ lệ nhóm</th><th>Bài kiểm tra / tiêu chí đánh giá</th><th>Thời điểm</th><th class="text-center">Tỷ lệ bài</th><th class="text-center">Số tiêu chí</th></tr></thead>
+            <tbody>
+                @if (danhGia == null || danhGia.Rows.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted">Chưa thiết lập kế hoạch đánh giá.</td></tr>
+                }
+                else
+                {
+                    foreach (var cacDong in danhGiaTheoNhom)
+                    {
+                        for (var i = 0; i < cacDong.Count; i++)
+                        {
+                            System.Data.DataRow row = cacDong[i];
+                            <tr>
+                                @if (i == 0)
+                                {
+                                    <td rowspan="@cacDong.Count">@row["TenNhom"] (@row["MaLoaiNhom"])</td>
+                                    <td class="text-center" rowspan="@cacDong.Count">@row["TyLeNhom"]%</td>
+                                }
+                                <td>
+                                    @if (row["TenBaiKiemTra"] == DBNull.Value)
+                                    {
+                                        <span class="dc-assessment-empty">Chưa có bài kiểm tra.</span>
+                                    }
+                                    else
+                                    {
+                                        bool ttt = row.Table.Columns.Contains("LoaiBaiKiemTra") && row["LoaiBaiKiemTra"].ToString() == "ThiTapTrung";
+                                        <div class="dc-assessment-title">@row["TenBaiKiemTra"]@if (ttt) { <span class="label label-info" style="margin-left:6px">Thi tập trung trắc nghiệm</span> }</div>
+                                        if (row["DanhSachTieuChi"] != DBNull.Value)
+                                        {
+                                            <div class="dc-assessment-criteria">@row["DanhSachTieuChi"]</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="dc-assessment-empty">@(ttt ? "Tiêu chí sinh theo CLO khi CNHP tải file điểm thi tập trung." : "Chưa khai báo tiêu chí đánh giá.")</div>
+                                        }
+                                    }
+                                </td>
+                                <td>@row["ThoiDiem"]</td>
+                                <td class="text-center">@row["TyLeBai"]%</td>
+                                <td class="text-center">@row["SoTieuChi"]</td>
+                            </tr>
+                        }
+                    }
+                }
+            </tbody>
+        </table>
+
+        <h4>8. Lịch sử duyệt / từ chối</h4>
+        <table class="table table-cdr">
+            <thead><tr><th>Hành động</th><th>Ghi chú</th><th>Ngày</th><th>Người thực hiện</th></tr></thead>
+            <tbody>
+                @if (lichSu == null || lichSu.Rows.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-muted">Chưa có lịch sử.</td></tr>
+                }
+                else
+                {
+                    foreach (System.Data.DataRow row in lichSu.Rows)
+                    {
+                        <tr><td>@row["HanhDong"]</td><td>@row["GhiChu"]</td><td>@(row["NgayThucHien"] != DBNull.Value ? Convert.ToDateTime(row["NgayThucHien"]).ToString("dd/MM/yyyy HH:mm") : "")</td><td>@row["HoTen"]</td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="alert alert-warning">Không tìm thấy thông tin chi tiết của đề cương này (ViewBag.ChiTiet rỗng).</div>
+    }
+</div>

@@ -1,0 +1,81 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - Quản lý Điểm CDR</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+</head>
+<body>
+    @{
+        var vaiTro = Session["VaiTro"] as string;
+        var hoTen = Session["HoTen"] as string;
+    }
+
+    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark">
+        <div class="container">
+            @Html.ActionLink("QL Điểm CDR", "Index", "Home", new { area = "" }, new { @class = "navbar-brand" })
+            <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" title="Toggle navigation" aria-controls="navbarSupportedContent"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse d-sm-inline-flex justify-content-between">
+
+                <!-- MENU BÊN TRÁI -->
+                <ul class="navbar-nav flex-grow-1">
+                    <li class="nav-item">@Html.ActionLink("Trang chủ", "Index", "Home", new { area = "" }, new { @class = "nav-link" })</li>
+
+                    @* Hiển thị menu Quản lý CTĐT cho Trưởng ngành và Admin *@
+                    @if (vaiTro == "TruongNganh" || vaiTro == "Admin")
+                    {
+                        <li class="nav-item">@Html.ActionLink("Quản lý CTĐT", "Index", "CTDT", new { area = "TruongNganh" }, new { @class = "nav-link" })</li>
+                    }
+
+                    @* Hiển thị menu Quản lý học phần cho TBM và Admin *@
+                    @if (vaiTro == "TBM" || vaiTro == "Admin")
+                    {
+                        <li class="nav-item">@Html.ActionLink("Quản lý học phần", "Index", "HocPhan", new { area = "TBM" }, new { @class = "nav-link" })</li>
+                    }
+                </ul>
+
+                <!-- THÔNG TIN USER & ĐĂNG XUẤT BÊN PHẢI -->
+                <ul class="navbar-nav">
+                    @if (!string.IsNullOrEmpty(hoTen))
+                    {
+                        <li class="nav-item">
+                            <span class="nav-link text-light">Xin chào, <b>@hoTen</b> (@vaiTro)</span>
+                        </li>
+                        <li class="nav-item">
+                            @Html.ActionLink("Đăng xuất", "DangXuat", "Account", new { area = "" }, new { @class = "nav-link text-warning" })
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            @Html.ActionLink("Đăng nhập", "DangNhap", "Account", new { area = "" }, new { @class = "nav-link" })
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container body-content mt-3">
+        @RenderBody()
+        <hr />
+        <footer>
+            <p class="text-muted text-center">&copy; @DateTime.Now.Year - KLCN055 Quản lý Điểm & Chuẩn đầu ra</p>
+        </footer>
+    </div>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Html.AntiForgeryToken()
+    <script>
+        // Mọi POST đều được AntiForgeryGlobalAttribute kiểm tra: gửi kèm token cho các lệnh AJAX của jQuery
+        $.ajaxSetup({ headers: { 'X-Request-Verification-Token': $('input[name="__RequestVerificationToken"]').last().val() } });
+    </script>
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,29 @@
+﻿@model KLCN055_QuanLyDiemCDR.Models.ChuongTrinhDaoTao
+@{
+    ViewBag.Title = "Sửa chương trình đào tạo";
+}
+
+<h2>Sửa Chương trình đào tạo</h2>
+
+@using (Html.BeginForm("Edit", "ChuongTrinhDaoTao", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.CTDTId)
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+    <div class="mb-3">
+        <label class="form-label">Mã CTĐT</label>
+        @Html.TextBoxFor(m => m.MaCTDT, new { @class = "form-control" })
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Tên chương trình đào tạo</label>
+        @Html.TextBoxFor(m => m.TenCTDT, new { @class = "form-control" })
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Khóa áp dụng</label>
+        @Html.TextBoxFor(m => m.KhoaApDung, new { @class = "form-control" })
+    </div>
+
+    <button type="submit" class="btn text-white" style="background-color: var(--brand-color);">Cập nhật</button>
+    <a href="@Url.Action("QuanLyCTDT")" class="btn btn-outline-secondary">Hủy</a>
+}

@@ -1,0 +1,94 @@
+﻿@model KLCN055_QuanLyDiemCDR.Areas.SinhVien.Data.DTOs.SVBangDiemDTO
+@{
+    ViewBag.Title = "Bảng điểm " + Model.MaLopHP;
+}
+
+<div class="card-sv">
+    <h4>
+        @Model.TenMonHoc
+        <small>· @Model.MaLopHP · @Model.HocKyNamHoc · Công bố ngày @Model.NgayCongBo?.ToString("dd/MM/yyyy")</small>
+    </h4>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card-sv">
+            <h5>Điểm tổng kết (mẫu 03A)</h5>
+            <table class="table table-bordered">
+                <tr><td>Chuyên cần</td><td><b>@Model.DiemChuyenCan?.ToString("0.00")</b></td></tr>
+                <tr><td>Bài tập nhóm</td><td><b>@Model.DiemBaiTapNhom?.ToString("0.00")</b></td></tr>
+                <tr><td>Bài tập cá nhân</td><td><b>@Model.DiemBaiTapCaNhan?.ToString("0.00")</b></td></tr>
+                <tr class="active"><td><b>GPA tổng kết môn</b></td><td><b>@Model.DiemGPATongKet?.ToString("0.00")</b></td></tr>
+                <tr><td>GPA tích lũy</td><td>@Model.GPATichLuy?.ToString("0.00")</td></tr>
+                <tr>
+                    <td>Kết quả CDR học phần</td>
+                    <td>
+                        @if (Model.KetQuaDatCDR == "ĐẠT")
+                        {
+                            <span class="label label-success">ĐẠT</span>
+                        }
+                        else if (string.IsNullOrEmpty(Model.KetQuaDatCDR))
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                        else
+                        {
+                            <span class="label label-danger">@Model.KetQuaDatCDR</span>
+                        }
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card-sv">
+            <h5>Điểm theo bài kiểm tra</h5>
+            <table class="table table-bordered">
+                <thead><tr><th>Bài</th><th>Loại</th><th>Tỉ lệ</th><th>Đạt / Tối đa</th><th>Hệ 10</th></tr></thead>
+                <tbody>
+                    @foreach (var b in Model.DSBaiDiem)
+                    {
+                        <tr>
+                            <td>@b.TenBaiKiemTra</td>
+                            <td>@(b.LoaiBaiKiemTra == "ThiTapTrung" ? "Thi tập trung" : b.LoaiBaiKiemTra)</td>
+                            <td>@b.TyLePhanTram%</td>
+                            <td>@b.DiemDat?.ToString("0.00") / @b.DiemToiDa?.ToString("0.00")</td>
+                            <td><b>@b.DiemHe10?.ToString("0.00")</b></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card-sv">
+    <h5>Kết quả chuẩn đầu ra (CLO)</h5>
+    <table class="table table-bordered">
+        <thead><tr><th>Mã CLO</th><th>Mô tả</th><th>Ngưỡng đạt</th><th>Điểm TB (hệ 10)</th><th>Kết quả</th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.DSCLO)
+            {
+                <tr>
+                    <td>@c.MaCLO</td>
+                    <td>@c.MoTa</td>
+                    <td>@c.NguongDatPhanTram%</td>
+                    <td><b>@c.DiemTBHe10?.ToString("0.00")</b></td>
+                    <td>
+                        @if (c.Dat)
+                        {
+                            <span class="label label-success">ĐẠT</span>
+                        }
+                        else
+                        {
+                            <span class="label label-danger">KHÔNG ĐẠT</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@Html.ActionLink("← Quay lại danh sách", "Index", new { area = "SinhVien" }, new { @class = "btn btn-default" })

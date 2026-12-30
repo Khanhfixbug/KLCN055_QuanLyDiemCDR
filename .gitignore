@@ -1,0 +1,33 @@
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# NuGet packages
+packages/
+*.nupkg
+
+# SQL Server
+*.mdf
+*.ldf
+
+# OS files
+Thumbs.db
+Desktop.ini
+
+# Temp files
+*.tmp
+*.log
+
+# Script cập nhật CSDL: chỉ giữ trên máy, không đưa lên GitHub
+CapNhat_SQL/

@@ -1,0 +1,107 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.DeCuongBCNDto>
+@{
+    ViewBag.Title = "Duyệt đề cương (BCN)";
+    string ttLoc = ViewBag.TrangThaiLoc;
+
+    Func<string, string> nhanTT = tt => tt == "ChoDuyetBCN" ? "Chờ BCN duyệt"
+        : (tt == "BCNTuChoi" ? "BCN từ chối"
+        : (tt == "ChinhThuc" ? "Chính thức áp dụng"
+        : (tt == "DaDuyet" ? "TBM đã duyệt" : tt)));
+
+    Func<string, string> maTT = tt => tt == "ChoDuyetBCN" ? "#9b59b6"
+        : (tt == "BCNTuChoi" ? "#d9534f"
+        : (tt == "ChinhThuc" ? "#5cb85c" : "#337ab7"));
+}
+
+<div class="page-card">
+    <h2 class="page-title">BCN Khoa – Phê duyệt đề cương lần cuối</h2>
+
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @using (Html.BeginForm("Index", "DeCuong", new { area = "BCN" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px" }))
+    {
+        <select name="trangThai" class="form-control" style="width:220px" onchange="this.form.submit()">
+            <option value="">Tất cả</option>
+            <option value="ChoDuyetBCN" @(ttLoc == "ChoDuyetBCN" ? "selected" : "")>Chờ BCN duyệt</option>
+            <option value="BCNTuChoi" @(ttLoc == "BCNTuChoi" ? "selected" : "")>BCN từ chối</option>
+            <option value="ChinhThuc" @(ttLoc == "ChinhThuc" ? "selected" : "")>Chính thức áp dụng</option>
+        </select>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead>
+                <tr>
+                    <th>Mã môn</th>
+                    <th>Tên môn</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Lần</th>
+                    <th>CNHP lập</th>
+                    <th>TBM đã duyệt</th>
+                    <th>Lý do BCN từ chối</th>
+                    <th style="width:250px">Thao tác BCN</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted">Không có đề cương nào.</td></tr>
+                }
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td><b>@d.MaHocPhan</b></td>
+                        <td>@d.TenMonHoc</td>
+                        <td class="text-center">
+                            <span class="badge-role" style="background:@maTT(d.TrangThai)">
+                                @nhanTT(d.TrangThai)
+                            </span>
+                        </td>
+                        <td class="text-center">@d.LanPheDuyet</td>
+                        <td>@d.NguoiLap</td>
+                        <td>@d.TBMDuyet</td>
+                        <td style="color:#c0392b">@d.GhiChuTuChoi</td>
+                        <td>
+                            @* NÚT XEM CHI TIẾT ĐỀ CƯƠNG *@
+                            <a href="@Url.Action("ChiTietDeCuong", "DeCuong", new { area = "BCN", deCuongId = d.DeCuongId })"
+                               class="btn btn-info btn-sm"
+                               style="margin-bottom:5px; width:100%"
+                               target="_blank">
+                                <i class="fa fa-eye"></i> Xem đề cương chi tiết
+                            </a>
+
+                            @if (d.TrangThai == "ChoDuyetBCN")
+                            {
+                                using (Html.BeginForm("Duyet", "DeCuong", new { area = "BCN" }, FormMethod.Post, new { style = "margin-bottom:4px" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="DeCuongId" value="@d.DeCuongId" />
+                                    <input type="hidden" name="trangThaiLoc" value="@ttLoc" />
+                                    <input class="form-control" style="height:32px;margin-bottom:4px"
+                                           name="GhiChu" placeholder="Ghi chú (tuỳ chọn)" />
+                                    <button class="btn btn-them btn-sm" style="width:100%">
+                                        <i class="fa fa-check"></i> Phê duyệt chính thức
+                                    </button>
+                                }
+                                using (Html.BeginForm("TuChoi", "DeCuong", new { area = "BCN" }, FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="DeCuongId" value="@d.DeCuongId" />
+                                    <input type="hidden" name="trangThaiLoc" value="@ttLoc" />
+                                    <input class="form-control" style="height:32px;margin-bottom:4px"
+                                           name="LyDo" placeholder="Lý do từ chối *" required />
+                                    <button class="btn btn-xoa btn-sm" style="width:100%">
+                                        <i class="fa fa-times"></i> Từ chối
+                                    </button>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

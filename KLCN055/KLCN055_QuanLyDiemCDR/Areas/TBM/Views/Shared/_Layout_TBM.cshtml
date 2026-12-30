@@ -1,0 +1,302 @@
+﻿@using System.Web.Optimization
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title – Hệ thống QLCĐR</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+    <style>
+        body {
+            background: #eef1f4;
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            font-size: 14px;
+            color: #333;
+            margin: 0;
+        }
+
+        .tbm-nav {
+            background: #2c3e50;
+            box-shadow: 0 2px 4px rgba(0,0,0,.12);
+        }
+
+        .tbm-wrap {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 0 40px;
+            min-height: 52px;
+        }
+
+        .tbm-brand {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            text-decoration: none;
+            margin-right: 30px;
+            line-height: 52px;
+        }
+
+        .tbm-menu {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            flex: 1;
+        }
+
+            .tbm-menu > li {
+                position: relative;
+            }
+
+                .tbm-menu > li > a {
+                    display: block;
+                    color: #e8ecef;
+                    padding: 0 14px;
+                    line-height: 52px;
+                    font-size: 15px;
+                    text-decoration: none;
+                }
+
+                    .tbm-menu > li > a:hover {
+                        background: #34495e;
+                        color: #fff;
+                        text-decoration: none;
+                    }
+
+        .tbm-hasdrop:hover .tbm-drop {
+            display: block;
+        }
+
+        .tbm-drop {
+            display: none;
+            position: absolute;
+            top: 52px;
+            left: 0;
+            background: #fff;
+            min-width: 240px;
+            list-style: none;
+            margin: 0;
+            padding: 6px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,.18);
+            z-index: 1000;
+        }
+
+            .tbm-drop li a {
+                display: block;
+                color: #333;
+                padding: 8px 16px;
+                font-size: 14px;
+                text-decoration: none;
+            }
+
+                .tbm-drop li a:hover {
+                    background: #eaf2f8;
+                    color: #2c3e50;
+                    text-decoration: none;
+                }
+
+        .tbm-user {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            align-items: center;
+        }
+
+            .tbm-user li {
+                margin-left: 16px;
+                color: #fff;
+                font-size: 14px;
+                line-height: 52px;
+            }
+
+            .tbm-user a {
+                color: #ffd76b;
+                text-decoration: none;
+            }
+
+        .badge-role {
+            background: #5bc0de;
+            color: #fff;
+            border-radius: 3px;
+            padding: 3px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 6px;
+        }
+
+        .wrap-tbm {
+            padding: 0 40px;
+        }
+
+        .page-card {
+            background: #fff;
+            border: 1px solid #e3e6e8;
+            border-radius: 4px;
+            padding: 20px 25px;
+            margin-top: 25px;
+            box-shadow: 0 1px 2px rgba(0,0,0,.05);
+        }
+
+        .page-title {
+            font-size: 26px;
+            font-weight: 400;
+            color: #2c3e50;
+            margin: 8px 0 22px;
+        }
+
+        .panel-head {
+            background: #f5f6f7;
+            border: 1px solid #e3e6e8;
+            border-bottom: none;
+            padding: 10px 15px;
+            font-weight: 600;
+            color: #2c3e50;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .table-cdr > thead > tr > th {
+            background: #34495e;
+            color: #fff;
+            font-weight: 600;
+            border: 1px solid #34495e;
+            font-size: 14px;
+            padding: 9px 10px;
+        }
+
+        .table-cdr > tbody > tr > td {
+            border: 1px solid #e6e9ec;
+            vertical-align: middle;
+            font-size: 14px;
+            padding: 9px 10px;
+        }
+
+        .table-cdr > tbody > tr:hover {
+            background: #f4f8fb;
+        }
+
+        .form-control {
+            height: 38px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        .btn {
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .btn-sua {
+            background: #f0ad4e;
+            border-color: #eea236;
+            color: #fff;
+        }
+
+            .btn-sua:hover {
+                background: #ec971f;
+                color: #fff;
+            }
+
+        .btn-ducuong {
+            background: #337ab7;
+            border-color: #2e6da4;
+            color: #fff;
+        }
+
+            .btn-ducuong:hover {
+                background: #286090;
+                color: #fff;
+            }
+
+        .btn-them {
+            background: #5cb85c;
+            border-color: #4cae4c;
+            color: #fff;
+        }
+
+            .btn-them:hover {
+                background: #449d44;
+                color: #fff;
+            }
+
+        .btn-xoa {
+            background: #d9534f;
+            border-color: #d43f3a;
+            color: #fff;
+        }
+
+            .btn-xoa:hover {
+                background: #c9302c;
+                color: #fff;
+            }
+
+        .footer-tbm {
+            text-align: center;
+            color: #8a9299;
+            font-size: 13px;
+            padding: 28px 0 40px;
+        }
+
+        .alert {
+            border-radius: 4px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="tbm-nav">
+        <div class="tbm-wrap">
+            <a class="tbm-brand" href="@Url.Action("TrangChu", "HocPhan", new { area = "TBM" })">QL Điểm CDR – TBM</a>
+            <ul class="tbm-menu">
+                <li>@Html.ActionLink("Trang chủ", "TrangChu", "HocPhan", new { area = "TBM" }, null)</li>
+                <li class="tbm-hasdrop">
+                    <a href="javascript:void(0)">Danh mục ▾</a>
+                    <ul class="tbm-drop">
+                        <li>@Html.ActionLink("Học phần", "DanhMuc", "HocPhan", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Ma trận học phần – PLO", "MaTranPLO", "HocPhan", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Phân công chủ nhiệm HP", "Index", "PhanCong", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Import lớp HP từ Excel", "Index", "ImportLopHocPhan", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Hạn nhập điểm", "Index", "HanNhapDiem", new { area = "TBM" }, null)</li>
+                    </ul>
+                </li>
+                <li class="tbm-hasdrop">
+                    <a href="javascript:void(0)">OBE ▾</a>
+                    <ul class="tbm-drop">
+                        <li>@Html.ActionLink("Chuẩn đầu ra PLO", "PLO", "OBE", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Chuẩn đầu ra CLO", "CLO", "OBE", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Ma trận CLO – PLO", "MaTranCLOPLO", "OBE", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Duyệt đề cương (TBM)", "DuyetDeCuong", "DeCuong", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Qui định điểm & ký duyệt", "KyDuyet", "Diem", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Duyệt điểm thi tập trung", "Index", "DotThi", new { area = "TBM" }, null)</li>
+                        <li>@Html.ActionLink("Kết quả PLO theo khóa", "Index", "BaoCaoPLO", new { area = "TBM" }, null)</li>
+                    </ul>
+                </li>
+                <li>@Html.ActionLink("Báo cáo", "Index", "BaoCao", new { area = "TBM" }, null)</li>
+            </ul>
+            <ul class="tbm-user">
+                <li><span class="badge-role">@Session["VaiTro"]</span><b>@Session["HoTen"]</b>@Html.Partial("_ChuyenVaiTro")</li>
+                <li>@Html.ActionLink("Đăng xuất", "DangXuat", "Account", new { area = "" }, null)</li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="wrap-tbm">
+        @* 👇 DÒNG NÀY BẮT BUỘC PHẢI CÓ ĐỂ HIỂN THỊ NỘI DUNG TRANG CON *@
+        @RenderBody()
+
+        <div class="footer-tbm">KLCN055 – Hệ thống quản lý điểm theo chuẩn đầu ra (OBE) · Khu vực Trưởng bộ môn</div>
+    </div>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Html.AntiForgeryToken()
+    <script>
+        // Mọi POST đều được AntiForgeryGlobalAttribute kiểm tra: gửi kèm token cho các lệnh AJAX của jQuery
+        $.ajaxSetup({ headers: { 'X-Request-Verification-Token': $('input[name="__RequestVerificationToken"]').last().val() } });
+    </script>
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

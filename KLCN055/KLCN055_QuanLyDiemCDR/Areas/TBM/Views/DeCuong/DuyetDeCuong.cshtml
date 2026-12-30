@@ -1,0 +1,377 @@
+﻿@using System.Data
+@using System.Collections.Generic
+@using System.Linq
+@{
+    ViewBag.Title = "Duyệt đề cương học phần";
+    var ds = ViewBag.DsDeCuong as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.DeCuongDuyetDto>;
+    string ttLoc = ViewBag.TrangThaiLoc;
+    string maChon = ViewBag.MaHocPhanChon;
+    int? idChon = ViewBag.DeCuongIdChon;
+    var ct = ViewBag.ChiTiet as KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.DeCuongChiTietDto;
+    DataRow ctRow = (ct != null && ct.CoDeCuong) ? ct.ThongTin.Rows[0] : null;
+    var tenHocPhanTheoMa = ViewBag.TenHocPhanTheoMa as Dictionary<string, string>
+        ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    var danhGiaTheoNhom = new List<List<DataRow>>();
+    var nhomDanhGiaMap = new Dictionary<string, List<DataRow>>(StringComparer.OrdinalIgnoreCase);
+    if (ct != null && ct.DanhGia != null)
+    {
+        foreach (DataRow row in ct.DanhGia.Rows)
+        {
+            var maNhom = Convert.ToString(row["MaLoaiNhom"]).Trim();
+            List<DataRow> cacDong;
+            if (!nhomDanhGiaMap.TryGetValue(maNhom, out cacDong))
+            {
+                cacDong = new List<DataRow>();
+                nhomDanhGiaMap.Add(maNhom, cacDong);
+                danhGiaTheoNhom.Add(cacDong);
+            }
+            cacDong.Add(row);
+        }
+    }
+
+    Func<string, string> nhanTT = tt => tt == "ChoDuyet" ? "Chờ TBM duyệt"
+        : (tt == "DaDuyet" ? "TBM đã duyệt – chờ gửi BCN"
+        : (tt == "ChoDuyetBCN" ? "Chờ BCN duyệt"
+        : (tt == "BCNTuChoi" ? "BCN từ chối"
+        : (tt == "ChinhThuc" ? "Chính thức áp dụng"
+        : (tt == "TuChoi" || tt == "BiTuChoi" ? "TBM từ chối"
+        : (tt == "DuThao" ? "Dự thảo" : tt))))));
+
+    Func<string, string> maTT = tt => tt == "ChoDuyet" ? "#f0ad4e"
+        : (tt == "DaDuyet" ? "#337ab7"
+        : (tt == "ChoDuyetBCN" ? "#9b59b6"
+        : (tt == "BCNTuChoi" || tt == "TuChoi" || tt == "BiTuChoi" ? "#d9534f"
+        : (tt == "ChinhThuc" ? "#5cb85c" : "#95a5a6"))));
+
+    // Hàm hiển thị ngày an toàn (không crash khi NULL)
+    Func<object, string> ngayS = o => (o == null || o == DBNull.Value) ? "" : Convert.ToDateTime(o).ToString("dd/MM/yyyy HH:mm");
+    // Tra tên theo CTĐT để xử lý cả dữ liệu cũ chỉ lưu mã và dữ liệu mới "Tên (Mã)".
+    Func<object, string> hienThiTenHocPhan = o => string.Join(", ",
+        Convert.ToString(o ?? "").Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(x =>
+            {
+                var item = x.Trim();
+                var viTriMoNgoac = item.LastIndexOf('(');
+                var ma = viTriMoNgoac > 0 && item.EndsWith(")")
+                    ? item.Substring(viTriMoNgoac + 1, item.Length - viTriMoNgoac - 2).Trim()
+                    : item;
+                string ten;
+                if (tenHocPhanTheoMa.TryGetValue(ma, out ten)) return ten;
+                return viTriMoNgoac > 0 && item.EndsWith(")") ? item.Substring(0, viTriMoNgoac).Trim() : item;
+            })
+            .Where(x => x.Length > 0));
+}
+
+<style>
+    .dc-assessment-title {
+        color: #203b55;
+        font-weight: 700;
+    }
+
+    .dc-assessment-criteria {
+        margin-top: 5px;
+        color: #52677c;
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: pre-line;
+    }
+
+    .dc-assessment-empty {
+        color: #8998a8;
+        font-size: 12px;
+        font-style: italic;
+    }
+</style>
+
+<div class="page-card">
+    <h2 class="page-title">TBM – Duyệt đề cương học phần</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @using (Html.BeginForm("DuyetDeCuong", "DeCuong", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px" }))
+    {
+        <label style="font-weight:600;margin-right:6px">Lọc theo trạng thái:</label>
+        <select name="trangThai" class="form-control" style="width:220px" onchange="this.form.submit()">
+            <option value="">Tất cả</option>
+            <option value="ChoDuyet" @(ttLoc == "ChoDuyet" ? "selected" : "")>Chờ TBM duyệt</option>
+            <option value="DaDuyet" @(ttLoc == "DaDuyet" ? "selected" : "")>TBM duyệt – chờ gửi BCN</option>
+            <option value="ChoDuyetBCN" @(ttLoc == "ChoDuyetBCN" ? "selected" : "")>Chờ BCN duyệt</option>
+            <option value="BCNTuChoi" @(ttLoc == "BCNTuChoi" ? "selected" : "")>BCN từ chối</option>
+            <option value="ChinhThuc" @(ttLoc == "ChinhThuc" ? "selected" : "")>Chính thức áp dụng</option>
+            <option value="TuChoi" @(ttLoc == "TuChoi" ? "selected" : "")>TBM từ chối</option>
+            <option value="DuThao" @(ttLoc == "DuThao" ? "selected" : "")>Dự thảo</option>
+        </select>
+    }
+
+    <div class="table-responsive" style="max-height:280px;overflow-y:auto">
+        <table class="table table-cdr table-hover" style="margin-bottom:0">
+            <thead>
+                <tr>
+                    <th>Mã môn</th>
+                    <th>Tên môn</th>
+                    <th>CTĐT</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Lần duyệt</th>
+                    <th>CNHP lập</th>
+                    <th>Người duyệt</th>
+                    <th>Ngày duyệt</th>
+                    <th>Lý do từ chối gần nhất</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (ds == null || ds.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted">Không có đề cương nào theo bộ lọc.</td></tr>
+                }
+                @foreach (var d in ds)
+                {
+                    <tr class="row-dc" data-dc="@d.DeCuongId" style="@(d.DeCuongId == idChon ? "background:#eaf2f8" : "")">
+                        <td><b>@d.MaHocPhan</b></td>
+                        <td>@d.TenMonHoc</td>
+                        <td title="@d.TenCTDT">@d.MaCTDT</td>
+                        <td class="text-center"><span class="badge-role" style="background:@maTT(d.TrangThai)">@nhanTT(d.TrangThai)</span></td>
+                        <td class="text-center">@d.LanPheDuyet</td>
+                        <td>@d.CNHPLap</td>
+                        <td>@d.NguoiDuyet</td>
+                        <td>@(d.NgayDuyet.HasValue ? d.NgayDuyet.Value.ToString("dd/MM/yyyy") : "")</td>
+                        <td style="color:#c0392b">@d.LyDoTuChoi</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted small" style="margin:8px 0 0">Nhấp vào một dòng để xem TOÀN BỘ nội dung đề cương bên dưới.</p>
+</div>
+
+@if (ctRow != null)
+{
+    <div class="page-card">
+        <div class="panel-head" style="border-radius:4px">
+            TOÀN VĂN ĐỀ CƯƠNG: <b>@ctRow["MaHocPhan"] – @ctRow["TenMonHoc"]</b>
+            <span style="float:right">
+                <span class="badge-role" style="background:@maTT(ctRow["TrangThai"].ToString())">@nhanTT(ctRow["TrangThai"].ToString())</span>
+                Lần phê duyệt: @ctRow["LanPheDuyet"]
+            </span>
+        </div>
+        <div style="padding:15px 8px 5px">
+
+            <h4>1. Thông tin chung</h4>
+            <table class="table table-cdr">
+                <tbody>
+                    <tr><td style="width:240px"><b>Tên tiếng Anh</b></td><td>@ctRow["TenTiengAnh"]</td></tr>
+                    <tr><td><b>Số tín chỉ</b></td><td>@ctRow["SoTinChi"] (LT: @ctRow["SoTinChiLyThuyet"] · TH: @ctRow["SoTinChiThucHanh"])</td></tr>
+                    <tr><td><b>Số tiết / giờ</b></td><td>LT: @ctRow["SoTietLyThuyet"] · TH: @ctRow["SoTietTH"] · Tự học: @ctRow["SoGioTuHoc"]</td></tr>
+                    <tr><td><b>Đơn vị phụ trách</b></td><td>@ctRow["DonViPhuTrach"]</td></tr>
+                    <tr><td><b>Mô tả học phần</b></td><td>@ctRow["MoTaHocPhan"]</td></tr>
+                    <tr><td><b>Tiên quyết / Học trước / Song hành</b></td><td>@hienThiTenHocPhan(ctRow["HocPhanTienQuyet"]) / @hienThiTenHocPhan(ctRow["HocPhanHocTruoc"]) / @hienThiTenHocPhan(ctRow["HocPhanSongHanh"])</td></tr>
+                    <tr><td><b>Người lập / Người duyệt</b></td><td>@ctRow["NguoiLap"] / @ctRow["NguoiDuyet"]</td></tr>
+                </tbody>
+            </table>
+
+            <h4>2. Chuẩn đầu ra CLO + ánh xạ PLO</h4>
+            <table class="table table-cdr">
+                <thead><tr><th>Mã CLO</th><th>Mô tả</th><th class="text-center">MĐNL CN</th><th class="text-center">MĐNL KS</th><th class="text-center">Ngưỡng</th><th>Ánh xạ PLO</th></tr></thead>
+                <tbody>
+                    @if (ct.CLO.Rows.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted">Chưa có CLO.</td></tr>
+                    }
+                    @foreach (DataRow r in ct.CLO.Rows)
+                    {
+                        <tr><td><b>@r["MaCLO"]</b></td><td>@r["MoTa"]</td><td class="text-center">@r["MucDoNangLuc_CuNhan"]</td><td class="text-center">@r["MucDoNangLuc_KySu"]</td><td class="text-center">@r["NguongDatPhanTram"]</td><td>@r["DanhSachPLO"]</td></tr>
+                    }
+                </tbody>
+            </table>
+
+            <h4>3. Chương học</h4>
+            <table class="table table-cdr">
+                <thead><tr><th class="text-center">Thứ tự</th><th>Tên chương</th><th class="text-center">Tiết LT</th><th class="text-center">Tiết TH</th><th class="text-center">Tự học</th><th>CLO đáp ứng</th></tr></thead>
+                <tbody>
+                    @if (ct.Chuong.Rows.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted">Chưa khai báo chương.</td></tr>
+                    }
+                    @foreach (DataRow r in ct.Chuong.Rows)
+                    {
+                        <tr><td class="text-center">@r["ThuTu"]</td><td>@r["TenChuong"]</td><td class="text-center">@r["SoTietLyThuyet"]</td><td class="text-center">@r["SoTietTH"]</td><td class="text-center">@r["SoGioTuHoc"]</td><td>@r["CLODapUng"]</td></tr>
+                    }
+                </tbody>
+            </table>
+
+            <h4>4. Phương pháp dạy & học</h4>
+            <table class="table table-cdr">
+                <thead><tr><th>Phương pháp</th><th>Cách học</th><th>CLO kiến thức</th><th>CLO cá nhân</th><th>CLO nhóm</th><th>CLO tự chủ</th></tr></thead>
+                <tbody>
+                    @if (ct.PhuongPhap.Rows.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted">Chưa khai báo phương pháp.</td></tr>
+                    }
+                    @foreach (DataRow r in ct.PhuongPhap.Rows)
+                    {
+                        <tr><td>@r["TenPhuongPhap"]</td><td>@r["TenCachHoc"]</td><td>@r["CloKienThuc"]</td><td>@r["CloKyNangCaNhan"]</td><td>@r["CloNhom"]</td><td>@r["CloTuChu"]</td></tr>
+                    }
+                </tbody>
+            </table>
+
+            <h4>5. Tài liệu học liệu</h4>
+            <table class="table table-cdr">
+                <thead><tr><th class="text-center">TT</th><th>Tên tài liệu</th><th>Loại</th></tr></thead>
+                <tbody>
+                    @if (ct.TaiLieu.Rows.Count == 0)
+                    {
+                        <tr><td colspan="3" class="text-center text-muted">Chưa khai báo tài liệu.</td></tr>
+                    }
+                    @foreach (DataRow r in ct.TaiLieu.Rows)
+                    {
+                        <tr><td class="text-center">@r["ThuTu"]</td><td>@r["TenTaiLieu"]</td><td>@r["LoaiTaiLieu"]</td></tr>
+                    }
+                </tbody>
+            </table>
+
+            <h4>6. Kế hoạch đánh giá</h4>
+            <p class="text-muted"><small>Tỷ lệ nhóm được tính một lần cho cả nhóm, không cộng lại theo số bài kiểm tra.</small></p>
+            <table class="table table-cdr">
+                <thead><tr><th>Nhóm đánh giá</th><th class="text-center">Tỷ lệ nhóm</th><th>Bài kiểm tra / tiêu chí đánh giá</th><th>Thời điểm</th><th class="text-center">Tỷ lệ bài</th><th class="text-center">Số tiêu chí</th></tr></thead>
+                <tbody>
+                    @if (ct.DanhGia.Rows.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted">Chưa thiết lập kế hoạch đánh giá.</td></tr>
+                    }
+                    @foreach (var cacDong in danhGiaTheoNhom)
+                    {
+                        for (var i = 0; i < cacDong.Count; i++)
+                        {
+                            DataRow r = cacDong[i];
+                            <tr>
+                                @if (i == 0)
+                                {
+                                    <td rowspan="@cacDong.Count">@r["TenNhom"] (@r["MaLoaiNhom"])</td>
+                                    <td class="text-center" rowspan="@cacDong.Count">@r["TyLeNhom"]%</td>
+                                }
+                                <td>
+                                    @if (r["TenBaiKiemTra"] == DBNull.Value)
+                                    {
+                                        <span class="dc-assessment-empty">Chưa có bài kiểm tra.</span>
+                                    }
+                                    else
+                                    {
+                                        bool ttt = r.Table.Columns.Contains("LoaiBaiKiemTra") && r["LoaiBaiKiemTra"].ToString() == "ThiTapTrung";
+                                        <div class="dc-assessment-title">@r["TenBaiKiemTra"]@if (ttt) { <span class="label label-info" style="margin-left:6px">Thi tập trung trắc nghiệm</span> }</div>
+                                        if (r["DanhSachTieuChi"] != DBNull.Value)
+                                        {
+                                            <div class="dc-assessment-criteria">@r["DanhSachTieuChi"]</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="dc-assessment-empty">@(ttt ? "Tiêu chí sinh theo CLO khi CNHP tải file điểm thi tập trung." : "Chưa khai báo tiêu chí đánh giá.")</div>
+                                        }
+                                    }
+                                </td>
+                                <td>@r["ThoiDiem"]</td>
+                                <td class="text-center">@r["TyLeBai"]%</td>
+                                <td class="text-center">@r["SoTieuChi"]</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+
+            <h4>7. Lịch sử duyệt / từ chối</h4>
+            <table class="table table-cdr">
+                <thead><tr><th>Hành động</th><th>Ghi chú</th><th>Ngày</th><th>Người thực hiện</th></tr></thead>
+                <tbody>
+                    @if (ct.LichSu.Rows.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-center text-muted">Chưa có lịch sử.</td></tr>
+                    }
+                    @foreach (DataRow r in ct.LichSu.Rows)
+                    {
+                        <tr><td>@r["HanhDong"]</td><td>@r["GhiChu"]</td><td>@ngayS(r["NgayThucHien"])</td><td>@r["HoTen"]</td></tr>
+                    }
+                </tbody>
+            </table>
+
+            <!-- 👇 KHỐI THAO TÁC TBM ĐÃ ĐƯỢC CẬP NHẬT THEO TRẠNG THÁI -->
+            <div class="panel-head" style="border-radius:4px">Thao tác TBM</div>
+            <div style="padding:10px 4px">
+                @{ string ttHienTai = ctRow["TrangThai"].ToString(); }
+
+                @if (ttHienTai == "ChoDuyet")
+                {
+                    using (Html.BeginForm("Duyet", "DeCuong", new { area = "TBM" }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="DeCuongId" value="@idChon" />
+                        <input type="hidden" name="MaHocPhan" value="@maChon" />
+                        <input type="hidden" name="trangThaiLoc" value="@ttLoc" />
+                        <div class="form-group"><label>Ghi chú duyệt</label><input class="form-control" name="GhiChu" /></div>
+                        <button class="btn btn-them">DUYỆT (TBM)</button>
+                    }
+                    using (Html.BeginForm("TuChoi", "DeCuong", new { area = "TBM" }, FormMethod.Post, new { style = "margin-top:8px" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="DeCuongId" value="@idChon" />
+                        <input type="hidden" name="MaHocPhan" value="@maChon" />
+                        <input type="hidden" name="trangThaiLoc" value="@ttLoc" />
+                        <div class="form-group"><label>Lý do từ chối *</label><input class="form-control" name="LyDo" required /></div>
+                        <button class="btn btn-xoa">TỪ CHỐI (TBM)</button>
+                    }
+                }
+                else if (ttHienTai == "DaDuyet")
+                {
+                    using (Html.BeginForm("GuiLenBCN", "DeCuong", new { area = "TBM" }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="DeCuongId" value="@idChon" />
+                        <input type="hidden" name="MaHocPhan" value="@maChon" />
+                        <input type="hidden" name="trangThaiLoc" value="@ttLoc" />
+                        <div class="form-group"><label>Ghi chú cho BCN (tuỳ chọn)</label><input class="form-control" name="GhiChu" /></div>
+                        <button class="btn btn-ducuong">Gửi lên BCN Khoa duyệt lần cuối</button>
+                    }
+                }
+                else if (ttHienTai == "ChoDuyetBCN")
+                {
+                    <div class="alert alert-info" style="margin-bottom:0">Đề cương đang chờ BCN Khoa duyệt lần cuối – TBM chưa cần thao tác.</div>
+                }
+                else if (ttHienTai == "BCNTuChoi")
+                {
+                    <div class="alert alert-danger">BCN Khoa từ chối đề cương. Lý do: <b>@ctRow["GhiChuTuChoi"]</b></div>
+                    using (Html.BeginForm("GuiVeCNHP", "DeCuong", new { area = "TBM" }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="DeCuongId" value="@idChon" />
+                        <input type="hidden" name="MaHocPhan" value="@maChon" />
+                        <input type="hidden" name="trangThaiLoc" value="@ttLoc" />
+                        <div class="form-group"><label>Ghi chú thêm cho CNHP (tuỳ chọn)</label><input class="form-control" name="GhiChu" /></div>
+                        <button class="btn btn-xoa">Gửi về CNHP (BCN từ chối – yêu cầu chỉnh sửa)</button>
+                    }
+                }
+                else if (ttHienTai == "ChinhThuc")
+                {
+                    <div class="alert alert-success" style="margin-bottom:0">Đề cương đã được BCN Khoa phê duyệt CHÍNH THỨC áp dụng.</div>
+                }
+                else
+                {
+                    <div class="text-muted">Đề cương đang ở trạng thái Dự thảo / TBM từ chối – chờ CNHP mở lại và gửi lên.</div>
+                }
+            </div>
+        </div>
+    </div>
+}
+else if (!string.IsNullOrEmpty(maChon))
+{
+    <div class="alert alert-warning" style="margin-top:15px">Học phần @maChon chưa có đề cương hoặc bạn không có quyền xem.</div>
+}
+
+@section scripts {
+    <script>
+    $(function () {
+        $('.row-dc').on('click', function () {
+            var dc = $(this).data('dc');
+            window.location.href = '@Url.Action("DuyetDeCuong", new { area = "TBM" })?trangThai=' + '@ttLoc' + '&deCuongId=' + encodeURIComponent(dc);
+        });
+    });
+    </script>
+}

@@ -1,0 +1,107 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.PLODto>
+@{
+    ViewBag.Title = "Chuẩn đầu ra PLO";
+    var dsCTDT = ViewBag.DsCTDT as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CTDTDto>;
+    string loc = ViewBag.MaCTDTLoc;
+    var mucDo = new List<string> { "C1", "C2", "C3", "C4", "C5", "C6", "P1", "P2", "P3", "P4", "P5", "P6", "A1", "A2", "A3", "A4", "A5", "A6", "R1", "R2", "R3", "R4", "R5", "R6" };
+}
+<div class="page-card">
+    <h2 class="page-title">Chuẩn Đầu Ra PLO</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+    @using (Html.BeginForm("PLO", "OBE", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px" }))
+    {
+        <select name="maCTDT" class="form-control" style="width:340px" onchange="this.form.submit()">
+            <option value="">— Tất cả CTĐT —</option>
+            @foreach (var c in dsCTDT)
+            {
+                if (c.MaCTDT == loc)
+                {
+                    <option value="@c.MaCTDT" selected>@c.TenCTDT</option>
+ }
+                else
+                {
+                    <option value="@c.MaCTDT">@c.TenCTDT</option>
+}
+            }
+        </select>
+    }
+    <div class="table-responsive" style="max-height:360px;overflow-y:auto">
+        <table class="table table-cdr table-hover" style="margin-bottom:0">
+            <thead><tr><th>Mã PLO</th><th>Nội dung PLO</th><th class="text-center">MĐNL cử nhân</th><th class="text-center">MĐNL kỹ sư</th><th class="text-center">Thứ tự</th><th>CTĐT</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr class="row-plo" data-id="@p.PLOId" data-ma="@p.MaPLO" data-nd="@p.NoiDungPLO"
+                        data-cn="@p.MucDoNangLuc_CuNhan" data-ks="@p.MucDoNangLuc_KySu" data-tt="@p.ThuTu" data-ctdt="@p.MaCTDT">
+                        <td><b>@p.MaPLO</b></td>
+                        <td>@p.NoiDungPLO</td>
+                        <td class="text-center">@p.MucDoNangLuc_CuNhan</td>
+                        <td class="text-center">@p.MucDoNangLuc_KySu</td>
+                        <td class="text-center">@p.ThuTu</td>
+                        <td>@p.TenCTDT</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">Chỉnh sửa PLO (Admin / Trưởng bộ môn)</div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("LuuPLO", "OBE", new { area = "TBM" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="PLOId" id="hidPLOId" />
+            <input type="hidden" name="maCTDTLoc" value="@loc" />
+            <div class="row">
+                <div class="col-md-4 form-group">
+                    <label>Thuộc CTĐT</label>
+                    <select id="selCTDT" class="form-control" name="MaCTDT">@foreach (var c in dsCTDT)
+                    {<option value="@c.MaCTDT">@c.TenCTDT</option>}</select>
+                </div>
+                <div class="col-md-2 form-group"><label>Mã PLO *</label><input id="txtMaPLO" class="form-control" name="MaPLO" required /></div>
+                <div class="col-md-2 form-group"><label>Thứ tự</label><input id="txtThuTu" type="number" class="form-control" name="ThuTu" value="1" /></div>
+                <div class="col-md-2 form-group">
+                    <label>MĐNL cử nhân</label>
+                    <select id="selCN" class="form-control" name="MucCuNhan"><option value="">—</option>@foreach (var m in mucDo)
+                    {<option>@m</option>}</select>
+                </div>
+                <div class="col-md-2 form-group">
+                    <label>MĐNL kỹ sư</label>
+                    <select id="selKS" class="form-control" name="MucKySu"><option value="">—</option>@foreach (var m in mucDo)
+                    {<option>@m</option>}</select>
+                </div>
+            </div>
+            <div class="form-group"><label>Nội dung PLO</label><input id="txtNoiDung" class="form-control" name="NoiDungPLO" /></div>
+            <div class="text-center" style="padding:8px 0">
+                <button type="submit" name="IsNew" value="True" class="btn btn-them" style="min-width:100px">Thêm</button>
+                <button type="submit" name="IsNew" value="False" class="btn btn-sua" style="min-width:100px">Sửa</button>
+                <button type="button" id="btnXoaPLO" class="btn btn-xoa" style="min-width:100px">Xóa</button>
+                <a href="@Url.Action("PLO", new { area = "TBM", maCTDT = loc })" class="btn btn-default" style="min-width:100px">Làm mới</a>
+            </div>
+        }
+    </div>
+</div>
+@section scripts {
+    <script>
+    $(function () {
+        $('.row-plo').on('click', function () {
+            var d = $(this).data();
+            $('#hidPLOId').val(d.id); $('#txtMaPLO').val(d.ma); $('#txtNoiDung').val(d.nd);
+            $('#selCN').val(d.cn); $('#selKS').val(d.ks); $('#txtThuTu').val(d.tt); $('#selCTDT').val(d.ctdt);
+            $('.row-plo').css('background', ''); $(this).css('background', '#eaf2f8');
+        });
+        $('#btnXoaPLO').on('click', function () {
+            var id = $('#hidPLOId').val();
+            if (!id) { alert('Chọn dòng PLO cần xóa.'); return; }
+            if (!confirm('Xóa PLO này?')) return;
+            $.post('@Url.Action("XoaPLO", new { area = "TBM" })', { PLOId: id, maCTDTLoc: '@loc' })
+             .done(function () { location.reload(); })
+             .fail(function (x) { alert('Lỗi: ' + (x.responseText || x.statusText)); });
+        });
+    });
+    </script>
+}

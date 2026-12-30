@@ -1,0 +1,196 @@
+﻿@using KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs
+@{
+    ViewBag.Title = "Báo cáo – Thống kê";
+    var dsLop = ViewBag.DsLop as List<LopHPDto>;
+    var dsCTDT = ViewBag.DsCTDT as List<CTDTDto>;
+    int loai = ViewBag.Loai; int? lopChon = ViewBag.LopChon; string ctdtChon = ViewBag.CTDTChon;
+    var dsCLO = ViewBag.DsCLO as List<BaoCaoCLODto>;
+    var dsCDR = ViewBag.DsCDR as List<BaoCaoCDRDto>;
+    var tt = ViewBag.TomTat as BaoCaoCDRTomTat;
+    var dsMT = ViewBag.DsMaTran as List<MaTranFullDto>;
+}
+
+<div class="page-card">
+    <h2 class="page-title">Báo Cáo – Thống Kê</h2>
+
+    @using (Html.BeginForm("Index", "BaoCao", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px;flex-wrap:wrap" }))
+    {
+        <label style="font-weight:600;margin:0 8px 6px 0">Mẫu báo cáo:</label>
+        <select name="loaiBaoCao" id="selLoai" class="form-control" style="width:360px;margin:0 8px 6px 0">
+            <option value="1" @(loai == 1 ? "selected" : "")>1. Kết quả CLO theo lớp học phần</option>
+            <option value="2" @(loai == 2 ? "selected" : "")>2. Kết quả đạt CDR theo lớp học phần</option>
+            <option value="3" @(loai == 3 ? "selected" : "")>3. Ma trận CTĐT – PLO (toàn chương trình)</option>
+        </select>
+        <select name="lopHocPhanId" id="selLop" class="form-control" style="width:340px;margin:0 8px 6px 0; @(loai == 3 ? "display:none" : "")">
+            <option value="">-- Chọn lớp học phần --</option>
+            @foreach (var l in dsLop)
+            {
+                if (l.LopHocPhanId == lopChon)
+                {
+                    <option value="@l.LopHocPhanId" selected>@l.MaLopHP - @l.TenMonHoc</option>
+ }
+                else
+                {
+                    <option value="@l.LopHocPhanId">@l.MaLopHP - @l.TenMonHoc</option>
+}
+            }
+        </select>
+        <select name="maCTDT" id="selCTDT" class="form-control" style="width:300px;margin:0 8px 6px 0; @(loai != 3 ? "display:none" : "")">
+            <option value="">-- Chọn CTĐT --</option>
+            @foreach (var c in dsCTDT)
+            {
+                if (c.MaCTDT == ctdtChon)
+                {
+                    <option value="@c.MaCTDT" selected>@c.TenCTDT</option>
+ }
+                else
+                {
+                    <option value="@c.MaCTDT">@c.TenCTDT</option>
+}
+            }
+        </select>
+        <button class="btn btn-ducuong" style="margin-bottom:6px">Xem báo cáo</button>
+        <a id="lnkXuat" class="btn btn-them" style="margin-bottom:6px"
+           href="@Url.Action("XuatExcel", new { area = "TBM", loaiBaoCao = loai, lopHocPhanId = lopChon, maCTDT = ctdtChon })">
+            📤 Xuất Báo Cáo (Excel)
+        </a>
+    }
+
+    @* ========== MẪU 1: KẾT QUẢ CLO ========== *@
+    @if (loai == 1 && dsCLO != null)
+    {
+        <div class="panel-head">Kết quả CLO – @ViewBag.TenLop</div>
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead><tr><th>Mã CLO</th><th>Mô tả</th><th class="text-center">Ngưỡng đạt</th><th class="text-center">Tổng SV</th><th class="text-center">SV đạt</th><th class="text-center">Tỷ lệ đạt (%)</th><th class="text-center">Kết luận</th></tr></thead>
+            <tbody>
+                @foreach (var c in dsCLO)
+                {
+                    <tr>
+                        <td><b>@c.MaCLO</b></td>
+                        <td>@c.MoTa</td>
+                        <td class="text-center">@c.NguongDatPhanTram</td>
+                        <td class="text-center">@c.TongSV</td>
+                        <td class="text-center">@c.SoSVDat</td>
+                        <td class="text-center">@c.TyLeDat</td>
+                        <td class="text-center">
+                            @if (c.KetLuan == "ĐẠT")
+                            {<span class="badge-role" style="background:#5cb85c">ĐẠT</span> }
+                            else
+                            { <span class="badge-role" style="background:#d9534f">KHÔNG ĐẠT</span>}
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @* ========== MẪU 2: KẾT QUẢ CDR ========== *@
+    @if (loai == 2 && dsCDR != null && tt != null)
+    {
+        <div class="row" style="margin:10px 0">
+            <div class="col-sm-3"><div class="page-card" style="margin-top:0;text-align:center"><h3>@tt.TongSV</h3>Tổng SV</div></div>
+            <div class="col-sm-3"><div class="page-card" style="margin-top:0;text-align:center"><h3 style="color:#5cb85c">@tt.SoSVDat</h3>SV đạt CDR</div></div>
+            <div class="col-sm-3"><div class="page-card" style="margin-top:0;text-align:center"><h3>@(tt.TongSV > 0 ? Math.Round((double)(tt.SoSVDat ?? 0) * 100 / tt.TongSV, 1) : 0)%</h3>Tỷ lệ đạt</div></div>
+            <div class="col-sm-3"><div class="page-card" style="margin-top:0;text-align:center"><h3>@tt.GPATrungBinh</h3>GPA trung bình</div></div>
+        </div>
+        <div class="panel-head">Kết quả đạt CDR – @ViewBag.TenLop</div>
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead><tr><th>Mã SV</th><th>Họ tên</th><th class="text-center">Điểm QT</th><th class="text-center">Điểm CK</th><th class="text-center">Tổng kết</th><th class="text-center">Kết quả CDR</th></tr></thead>
+            <tbody>
+                @foreach (var s in dsCDR)
+                {
+                    <tr>
+                        <td><b>@s.MaSV</b></td>
+                        <td>@(s.HoLot + " " + s.Ten)</td>
+                        <td class="text-center">@s.DiemQuaTrinh</td>
+                        <td class="text-center">@s.DiemCuoiKy</td>
+                        <td class="text-center">@s.DiemGPATongKet</td>
+                        <td class="text-center">
+                            @if (s.KetQuaDatCDR == "ĐẠT")
+                            {<span class="badge-role" style="background:#5cb85c">ĐẠT</span> }
+                            else
+                            { <span class="badge-role" style="background:#d9534f">KHÔNG ĐẠT</span>}
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @* ========== MẪU 3: MA TRẬN CTĐT – PLO ========== *@
+    @if (loai == 3 && dsMT != null)
+    {
+        <div class="panel-head">Ma trận CTĐT – PLO (@ctdtChon)</div>
+        <div class="table-responsive" style="max-height:460px;overflow-y:auto">
+            <table class="table table-cdr" style="min-width:1600px;margin-bottom:0">
+                <thead>
+                    <tr>
+                        <th class="text-center">STT</th>
+                        <th>Tên môn học</th>
+                        <th>Mã HP</th>
+                        <th>Mã tự quản</th>
+                        <th>Khối KT</th>
+                        <th class="text-center">TC</th>
+                        <th>Loại HP</th>
+                        <th class="text-center">PLO1</th>
+                        <th class="text-center">PLO2</th>
+                        <th class="text-center">PLO3</th>
+                        <th class="text-center">PLO4</th>
+                        <th class="text-center">PLO5</th>
+                        <th class="text-center">PLO6</th>
+                        <th class="text-center">PLO7</th>
+                        <th class="text-center">PLO8</th>
+                        <th class="text-center">PLO9</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in dsMT)
+                    {
+                        <tr>
+                            <td class="text-center">@m.STT</td>
+                            <td>@m.TenMonHoc</td>
+                            <td><b>@m.MaHocPhan</b></td>
+                            <td>@m.MaTuQuan</td>
+                            <td>@m.KhoiKienThuc</td>
+                            <td class="text-center">@m.SoTinChi</td>
+                            <td>@m.LoaiHP</td>
+                            <td class="text-center">@m.PLO1</td>
+                            <td class="text-center">@m.PLO2</td>
+                            <td class="text-center">@m.PLO3</td>
+                            <td class="text-center">@m.PLO4</td>
+                            <td class="text-center">@m.PLO5</td>
+                            <td class="text-center">@m.PLO6</td>
+                            <td class="text-center">@m.PLO7</td>
+                            <td class="text-center">@m.PLO8</td>
+                            <td class="text-center">@m.PLO9</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section scripts {
+    <script>
+    $(function () {
+        function capNhatGiaoDien() {
+            var loai = $('#selLoai').val();
+            if (loai === '3') {
+                $('#selLop').hide();
+                $('#selCTDT').show();
+            } else {
+                $('#selLop').show();
+                $('#selCTDT').hide();
+            }
+            var url = '@Url.Action("XuatExcel", new { area = "TBM" })' +
+                      '?loaiBaoCao=' + loai +
+                      '&lopHocPhanId=' + ($('#selLop').val() || '') +
+                      '&maCTDT=' + encodeURIComponent($('#selCTDT').val() || '');
+            $('#lnkXuat').attr('href', url);
+        }
+        $('#selLoai, #selLop, #selCTDT').on('change', capNhatGiaoDien);
+        capNhatGiaoDien();
+    });
+    </script>
+}

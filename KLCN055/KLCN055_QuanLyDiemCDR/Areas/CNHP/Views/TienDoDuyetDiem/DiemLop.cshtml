@@ -1,0 +1,186 @@
+﻿@using System.Data
+@using System.Linq
+@using KLCN055_QuanLyDiemCDR.Areas.CNHP.Controllers
+@{
+    ViewBag.Title = "Chi tiết điểm lớp";
+    var lop = (DataRow)ViewBag.Lop;
+    var bangDiem = ViewBag.BangDiem as DataTable;
+    var dsBai = ViewBag.DsBai as DataTable;
+    var diemBai = ViewBag.DiemBai as DataTable;
+    var thongKeCLO = ViewBag.ThongKeCLO as DataTable;
+    int tt = Convert.ToInt32(lop["TrangThaiDuyetDiem"]);
+    string mau = tt == 0 ? "default" : tt == 1 ? "warning" : tt == 2 ? "primary" : tt == 3 ? "info" : "success";
+    bool cotLoi = Convert.ToBoolean(lop["LaHocPhanCotLoi"]);
+
+    // Điểm từng bài theo (SinhVienId, BaiKiemTraId)
+    var diemTheoBai = new Dictionary<string, decimal?>();
+    foreach (DataRow d in diemBai.Rows)
+    {
+        diemTheoBai[d["SinhVienId"] + "_" + d["BaiKiemTraId"]] = d["Diem10"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(d["Diem10"]);
+    }
+
+    var rows = bangDiem.Rows.Cast<DataRow>().ToList();
+    int soDau = rows.Count(r => Convert.ToString(r["KetLuan"]) == "Đậu");
+    int soRot = rows.Count(r => Convert.ToString(r["KetLuan"]) == "Rớt");
+    int soChua = rows.Count - soDau - soRot;
+    int soDatCDR = rows.Count(r => Convert.ToString(r["KetQuaDatCDR"]) == "ĐẠT");
+    var coDiem = rows.Where(r => r["DiemTongKet"] != DBNull.Value).Select(r => Convert.ToDecimal(r["DiemTongKet"])).ToList();
+    string diemTB = coDiem.Count > 0 ? Math.Round(coDiem.Average(), 2).ToString("0.00") : "—";
+
+    Func<object, string> so = v => v == null || v == DBNull.Value ? "—" : Convert.ToDecimal(v).ToString("0.##");
+}
+
+<div class="container-fluid" style="margin-top:20px; max-width:1400px">
+    <p><a href="@Url.Action("ChiTiet", new { area = "CNHP", hocPhanId = lop["HocPhanId"] })">&larr; Quay lại duyệt điểm @lop["TenMonHoc"]</a></p>
+    <h3 style="margin-top:0">
+        Điểm lớp <strong>@lop["MaLopHP"]</strong> – @lop["TenMonHoc"] <small>(@lop["MaHocPhan"])</small>
+        <span class="label label-@mau" style="font-size:13px; padding:4px 8px">@TienDoDuyetDiemController.TenTrangThai(tt)</span>
+    </h3>
+    <p class="text-muted">
+        Học kỳ @lop["HocKy"] – @lop["NamHoc"] · @lop["SoTinChi"] tín chỉ ·
+        Giảng viên: @(lop["GiangVien"] == DBNull.Value ? "(chưa phân công)" : lop["GiangVien"])
+        @if (cotLoi)
+        {<span> · <b>Học phần cốt lõi</b>: Đậu khi điểm tổng kết từ 4,0 và đạt mọi CLO</span>}
+    </p>
+    @if (tt < 4)
+    {
+        <div class="alert alert-warning" style="padding:8px 12px">Điểm lớp này chưa được BCN Khoa công bố, sinh viên chưa xem được. Số liệu có thể còn thay đổi.</div>
+    }
+
+    <div class="row" style="margin-bottom:10px">
+        <div class="col-sm-2 col-xs-6"><div class="well well-sm text-center" style="margin-bottom:8px">Sĩ số<br /><b style="font-size:20px">@rows.Count</b></div></div>
+        <div class="col-sm-2 col-xs-6"><div class="well well-sm text-center" style="margin-bottom:8px">Đậu<br /><b style="font-size:20px" class="text-success">@soDau</b></div></div>
+        <div class="col-sm-2 col-xs-6"><div class="well well-sm text-center" style="margin-bottom:8px">Rớt<br /><b style="font-size:20px" class="text-danger">@soRot</b></div></div>
+        <div class="col-sm-2 col-xs-6"><div class="well well-sm text-center" style="margin-bottom:8px">Chưa có điểm<br /><b style="font-size:20px">@soChua</b></div></div>
+        <div class="col-sm-2 col-xs-6"><div class="well well-sm text-center" style="margin-bottom:8px">Đạt CĐR<br /><b style="font-size:20px">@soDatCDR</b></div></div>
+        <div class="col-sm-2 col-xs-6"><div class="well well-sm text-center" style="margin-bottom:8px">Điểm TB lớp<br /><b style="font-size:20px">@diemTB</b></div></div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+            <b>Bảng điểm sinh viên</b>
+            <label class="sr-only" for="txtTimSV">Tìm sinh viên</label>
+            <input id="txtTimSV" class="form-control input-sm" style="width:260px" placeholder="Tìm theo MSSV hoặc họ tên" />
+        </div>
+        <div class="table-responsive">
+            <table id="tblDiemLop" class="table table-bordered table-striped table-hover table-condensed" style="margin-bottom:0">
+                <thead>
+                    <tr>
+                        <th class="text-center">STT</th>
+                        <th>MSSV</th>
+                        <th>Họ tên</th>
+                        <th>Lớp</th>
+                        @foreach (DataRow b in dsBai.Rows)
+                        {
+                            <th class="text-center" title="@b["TenNhom"] – tỉ lệ @so(b["TiLePhanTram"])% (điểm quy thang 10)">@b["TenBaiKiemTra"]<br /><small class="text-muted">@so(b["TiLePhanTram"])%</small></th>
+                        }
+                        <th class="text-center">Điểm QT</th>
+                        <th class="text-center">Điểm CK</th>
+                        <th class="text-center">Tổng kết</th>
+                        <th class="text-center">Điểm chữ</th>
+                        <th class="text-center">Kết luận HP</th>
+                        <th class="text-center">Đạt CĐR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (rows.Count == 0)
+                    {
+                        <tr><td colspan="@(10 + dsBai.Rows.Count)" class="text-center text-muted">Lớp chưa có sinh viên.</td></tr>
+                    }
+                    @{ int stt = 1; }
+                    @foreach (DataRow r in rows)
+                    {
+                        string kl = r["KetLuan"] == DBNull.Value ? "" : Convert.ToString(r["KetLuan"]);
+                        string cdr = r["KetQuaDatCDR"] == DBNull.Value ? "" : Convert.ToString(r["KetQuaDatCDR"]);
+                        <tr data-tim="@(Convert.ToString(r["MaSV"]) + " " + Convert.ToString(r["HoTen"]))" class="@(kl == "Rớt" ? "danger" : "")">
+                            <td class="text-center stt">@(stt++)</td>
+                            <td>@r["MaSV"]</td>
+                            <td>@r["HoTen"]</td>
+                            <td>@r["Lop"]</td>
+                            @foreach (DataRow b in dsBai.Rows)
+                            {
+                                decimal? d;
+                                diemTheoBai.TryGetValue(r["SinhVienId"] + "_" + b["BaiKiemTraId"], out d);
+                                <td class="text-center">@(d.HasValue ? d.Value.ToString("0.##") : "—")</td>
+                            }
+                            <td class="text-center">@so(r["DiemQuaTrinh"])</td>
+                            <td class="text-center">@so(r["DiemCuoiKy"])</td>
+                            <td class="text-center"><b>@so(r["DiemTongKet"])</b></td>
+                            <td class="text-center">@r["DiemChu"]</td>
+                            <td class="text-center">
+                                @if (kl == "Đậu") {<span class="label label-success">Đậu</span>}
+                                else if (kl == "Rớt") {<span class="label label-danger">Rớt</span>}
+                                else {<span class="text-muted">Chưa có điểm</span>}
+                            </td>
+                            <td class="text-center">
+                                @if (cdr == "ĐẠT") {<span class="label label-success">ĐẠT</span>}
+                                else if (cdr == "KHÔNG ĐẠT") {<span class="label label-danger">KHÔNG ĐẠT</span>}
+                                else {<span class="text-muted">—</span>}
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading"><b>Thống kê đạt CLO của lớp</b> <small class="text-muted">(CLO đạt ở lớp khi tỉ lệ sinh viên đạt ngưỡng đủ yêu cầu)</small></div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-condensed" style="margin-bottom:0">
+                <thead>
+                    <tr>
+                        <th>Mã CLO</th>
+                        <th>Mô tả</th>
+                        <th class="text-center">Ngưỡng đạt</th>
+                        <th class="text-center">SV đạt / Tổng</th>
+                        <th class="text-center">Tỉ lệ đạt</th>
+                        <th class="text-center">Kết luận</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (thongKeCLO.Rows.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted">Học phần chưa có CLO.</td></tr>
+                    }
+                    @foreach (DataRow c in thongKeCLO.Rows)
+                    {
+                        string k = Convert.ToString(c["KetLuan"]);
+                        <tr>
+                            <td><b>@c["MaCLO"]</b></td>
+                            <td>@c["MoTa"]</td>
+                            <td class="text-center">@c["NguongDatPhanTram"]%</td>
+                            <td class="text-center">@c["SoSVDat"] / @c["TongSV"]</td>
+                            <td class="text-center">@so(c["TyLeDat"])%</td>
+                            <td class="text-center">
+                                @if (k == "ĐẠT") {<span class="label label-success">ĐẠT</span>}
+                                else if (k == "KHÔNG ĐẠT") {<span class="label label-danger">KHÔNG ĐẠT</span>}
+                                else {<span class="text-muted">@k</span>}
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Tìm SV không phân biệt dấu/hoa thường (bộ gõ có thể gửi chữ có dấu dạng tổ hợp NFD)
+        function chuanHoa(s) {
+            return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
+                .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+        $(function () {
+            $('#txtTimSV').on('input', function () {
+                var q = chuanHoa($(this).val()), stt = 1;
+                $('#tblDiemLop tbody tr[data-tim]').each(function () {
+                    var hien = q === '' || chuanHoa($(this).attr('data-tim')).indexOf(q) >= 0;
+                    $(this).toggle(hien);
+                    if (hien) $(this).find('.stt').text(stt++);
+                });
+            });
+        });
+    </script>
+}

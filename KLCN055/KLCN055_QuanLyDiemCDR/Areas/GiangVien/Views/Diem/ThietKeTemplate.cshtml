@@ -1,0 +1,79 @@
+﻿@using KLCN055_QuanLyDiemCDR.Areas.GiangVien.Data.DTOs
+@{
+    ViewBag.Title = "Rubric lớp";
+    var lop = (GVLopHocPhanDTO)ViewBag.Lop;
+}
+
+<h3>
+    Rubric chấm điểm — @lop.TenMonHoc
+    <small>(@lop.MaLopHP · @lop.HocKyNamHoc)</small>
+</h3>
+<p class="text-muted">
+    Cấu trúc do CNHP thiết kế và TBM ký duyệt — giảng viên chỉ xem, không chỉnh sửa.
+    Điểm mỗi tiêu chí nhập theo thang <b>THỰC</b> (tối đa = cột "Điểm tối đa"), không quy đổi.
+</p>
+
+<div id="rubric"><i>Đang tải…</i></div>
+
+<p>
+    @Html.ActionLink("← Quay lại", "Index", "GiangVien", new { area = "GiangVien" }, new { @class = "btn btn-default" })
+    @Html.ActionLink("→ Vào nhập điểm", "NhapDiem", new { area = "GiangVien", lopHocPhanId = lop.LopHocPhanId }, new { @class = "btn btn-primary" })
+</p>
+
+@section scripts {
+    <script>
+/* ✅ /Date(...)/ → dd/MM/yyyy */
+function fmtDate(v) {
+    if (!v) return '';
+    var m = /\/Date\((-?\d+)\)\//.exec(v);
+    if (!m) return String(v);
+    var d = new Date(parseInt(m[1], 10));
+    return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+}
+
+gv.get('@Url.Action("LayCauTrucLop", new { area = "GiangVien" })', { lopHocPhanId: @lop.LopHocPhanId })
+  .done(function (r) {
+      if (!r.success) { $('#rubric').html('<div class="alert alert-danger">' + r.message + '</div>'); return; }
+      var ct = r.data || [];
+      if (!ct.length) {
+          $('#rubric').html('<div class="alert alert-warning">Lớp chưa có rubric — CNHP chưa clone template gốc.</div>');
+          return;
+      }
+
+      var groups = [];
+      ct.forEach(function (b) {
+          var g = null;
+          for (var i = 0; i < groups.length; i++) if (groups[i].ten === (b.TenNhom || '')) g = groups[i];
+          if (!g) { g = { ten: b.TenNhom || '', bai: [] }; groups.push(g); }
+          g.bai.push(b);
+      });
+
+      var html = groups.map(function (g) {
+          var panels = g.bai.map(function (b) {
+              var tong = 0;
+              var rows = (b.TieuChi || []).map(function (t) {
+                  tong += (parseFloat(t.DiemToiDa) || 0);
+                  return '<tr><td>' + t.TenTieuChi + '</td>' +
+                         '<td class="text-center">' + (t.MaCLO || '—') + '</td>' +
+                         '<td class="text-center">' + t.DiemToiDa + '</td></tr>';
+              }).join('');
+              var ok = Math.abs(tong - 10) < 0.001;
+              var han = b.HanNopDiem ? ' · hạn nộp ' + fmtDate(b.HanNopDiem) : '';
+              return '<div class="panel panel-default" style="margin-bottom:10px;">' +
+                 '<div class="panel-heading"><b>' + b.TenBaiKiemTra + '</b> · ' + b.LoaiBaiKiemTra +
+                 ' · tỉ lệ <span class="label label-info">' + b.TiLePhanTram + '%</span>' + han +
+                 ' · tổng <span class="label ' + (ok ? 'label-success' : 'label-danger') + '">' +
+                 tong.toFixed(2) + '/10</span></div>' +
+                 '<table class="table table-bordered table-condensed" style="margin-bottom:0;">' +
+                 '<thead><tr><th>Tiêu chí chấm</th><th style="width:90px">CLO</th>' +
+                 '<th style="width:110px">Điểm tối đa</th></tr></thead>' +
+                 '<tbody>' + (rows || '<tr><td colspan="3">Chưa có tiêu chí.</td></tr>') + '</tbody></table></div>';
+          }).join('');
+          return '<h4>' + (g.ten || '—') + '</h4>' + panels;
+      }).join('');
+
+      $('#rubric').html(html);
+  })
+  .fail(gv.baoLoi);
+    </script>
+}

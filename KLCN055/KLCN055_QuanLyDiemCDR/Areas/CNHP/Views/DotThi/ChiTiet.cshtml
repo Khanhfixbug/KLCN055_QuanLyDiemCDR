@@ -1,0 +1,109 @@
+@using System.Data
+@model DataSet
+@{
+    var dau = Model.Tables[0].Rows[0];
+    int tt = Convert.ToInt32(dau["TrangThai"]);
+    int id = Convert.ToInt32(dau["DotThiId"]);
+    bool laCNHP = Convert.ToBoolean(dau["LaCNHP"]);
+    bool sua = laCNHP && tt == 0;
+    ViewBag.Title = "Đợt thi tập trung – " + dau["MaHocPhan"];
+
+    var camThi = string.Join("\n", Model.Tables[5].AsEnumerable().Select(r => r["MaSV"] + (r["GhiChu"] == DBNull.Value ? "" : ", " + r["GhiChu"])));
+    bool coThang = Convert.ToDecimal(dau["TongDiemToiDa"]) > 0;
+    int soSV = Model.Tables[2].AsEnumerable().Sum(r => Convert.ToInt32(r["SiSo"]));
+    int soCoDiem = Model.Tables[2].AsEnumerable().Sum(r => Convert.ToInt32(r["SoCoDiem"]));
+    int soCT = Model.Tables[5].Rows.Count;
+    var buoc = new[]
+    {
+        new { Ten = "Điểm tối đa từng CLO", Xong = coThang, Chi = (coThang ? Convert.ToDecimal(dau["TongDiemToiDa"]).ToString("0.##") + " điểm" : "chưa đặt") },
+        new { Ten = "Bảng điểm", Xong = soCoDiem > 0, Chi = soCoDiem + "/" + soSV + " sinh viên có điểm" },
+        new { Ten = "Cấm thi", Xong = soCT > 0, Chi = soCT + " sinh viên" }
+    };
+}
+<style>
+    .dt-steps { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
+    .dt-step { color: #6b7280; }
+    .dt-step-ok { color: #166534; }
+    form.dt-busy button[type=submit] { opacity: .65; cursor: progress; }
+</style>
+<div class="container" style="margin-top:20px;">
+    <p><a href="@Url.Action("Index")">&larr; Danh sách đợt thi</a></p>
+    <h3 style="margin-top:0;">Đợt thi tập trung trắc nghiệm</h3>
+    <p><b>@dau["TenMonHoc"]</b> (@dau["MaHocPhan"]) · HK@(dau["HocKy"]) @dau["NamHoc"]</p>
+
+    <div class="well well-sm dt-steps" role="status" aria-label="Tiến độ chuẩn bị đợt thi">
+        @foreach (var b in buoc)
+        {
+            <span class="dt-step @(b.Xong ? "dt-step-ok" : "")"><b>@b.Ten</b>: @b.Chi</span>
+        }
+    </div>
+
+    @if (sua)
+    {
+        <div class="panel panel-primary">
+            <div class="panel-heading"><h4 class="panel-title">1. Bảng điểm do phần mềm thi xuất</h4></div>
+            <div class="panel-body">
+                <form method="post" action="@Url.Action("NhapDiem", new { id })" enctype="multipart/form-data" class="form-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="file" name="file" accept=".xlsx" aria-label="Chọn file Excel bảng điểm" class="form-control" required />
+                    <button type="submit" class="btn btn-primary">Nhập bảng điểm</button>                </form>
+            </div>
+        </div>
+    }
+
+    @if (laCNHP)
+    {
+        <div class="panel panel-success">
+            <div class="panel-heading"><h4 class="panel-title">Gửi duyệt và xuất file</h4></div>
+            <div class="panel-body">
+                <p>
+                    <a class="btn btn-default" href="@Url.Action("XuatTongHop", new { id })">Tổng hợp theo lớp học phần (Excel)</a>
+                </p>
+                @if (tt == 0)
+                {
+                    <form method="post" action="@Url.Action("GuiTBM", new { id })" class="form-inline" onsubmit="return confirm('Gửi đợt thi cho TBM duyệt? Sau khi gửi không sửa được nữa (có thể rút lại khi TBM chưa duyệt).');">
+                        @Html.AntiForgeryToken()
+                        <input type="text" name="GhiChu" aria-label="Ghi chú gửi TBM" class="form-control" style="width:300px;" placeholder="Ghi chú (không bắt buộc)" />
+                        <button type="submit" class="btn btn-success">Gửi TBM duyệt</button>
+                    </form>
+                    <form method="post" action="@Url.Action("Xoa", new { id })" style="margin-top:10px;" onsubmit="return confirm('Xóa đợt thi này (thang điểm, bảng điểm đã nhập)?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger btn-sm">Xóa đợt thi</button>
+                    </form>
+                }
+                else if (tt == 2)
+                {
+                    <form method="post" action="@Url.Action("RutLai", new { id })">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-warning">Rút lại để sửa</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+
+    @if (soCoDiem > 0 || tt != 0)
+    {
+            @Html.Partial("~/Views/Shared/_DotThiXem.cshtml", Model)
+    }
+    else
+    {
+        <p class="text-muted">Chưa có bảng điểm. Sau khi nhập file Excel, điểm tối đa từng CLO, thống kê theo lớp học phần và thống kê theo CLO sẽ hiện ở đây.</p>
+    }
+</div>
+
+@section scripts {
+<script>
+    // Chống bấm đúp khi đang gửi/tải file lên: khóa nút và báo "Đang xử lý…"
+    document.querySelectorAll('form[method=post]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
+            var b = f.querySelector('button[type=submit]');
+            if (b && !f.classList.contains('dt-busy')) {
+                f.classList.add('dt-busy');
+                setTimeout(function () { b.disabled = true; b.textContent = 'Đang xử lý…'; }, 0);
+            }
+        });
+    });
+</script>
+}

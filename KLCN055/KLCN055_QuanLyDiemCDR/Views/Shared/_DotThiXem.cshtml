@@ -1,0 +1,129 @@
+@using System.Data
+@using KLCN055_QuanLyDiemCDR.Helpers
+@model DataSet
+@* Phần xem (chỉ đọc) của một đợt thi tập trung: dùng chung cho CNHP, TBM, BCN. Model = kết quả sp_DotThi_ChiTiet (7 bảng). *@
+@{
+    var dau = Model.Tables[0].Rows[0];
+    int tt = Convert.ToInt32(dau["TrangThai"]);
+    Func<object, string> ngay = v => v == null || v == DBNull.Value ? "—" : Convert.ToDateTime(v).ToString("dd/MM/yyyy");
+    var tenHanhDong = new Dictionary<string, string> {
+        { "CNHP_GuiTBM", "CNHP gửi TBM duyệt" }, { "CNHP_RutLai", "CNHP rút lại" },
+        { "TBM_Duyet", "TBM duyệt" }, { "TBM_TuChoi", "TBM từ chối" },
+        { "BCN_CongBo", "BCN Khoa công bố" }, { "BCN_TuChoi", "BCN Khoa từ chối" } };
+    Func<object, string> hanhDong = v => { var s = Convert.ToString(v); string t; return tenHanhDong.TryGetValue(s, out t) ? t : s; };
+}
+<style>
+    .dt-pill { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; color: #fff; }
+    .dt-pill-warning { background: #d97706; } .dt-pill-info { background: #0e7490; }
+    .dt-pill-primary { background: #2563eb; } .dt-pill-success { background: #15803d; } .dt-pill-default { background: #6b7280; }
+    .dt-box { margin-top: 18px; }
+    .dt-box h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+</style>
+
+<div class="dt-box">
+    <p>
+        <b>@dau["TenMonHoc"]</b> (@dau["MaHocPhan"]) · HK@(dau["HocKy"]) @dau["NamHoc"] · @dau["TenDot"]
+        <span class="dt-pill dt-pill-@DotThiHelper.MauTrangThai(tt)">@DotThiHelper.TenTrangThai(tt)</span>
+    </p>
+    <p class="text-muted">
+        Tổng điểm tối đa @(Convert.ToDecimal(dau["TongDiemToiDa"]).ToString("0.##")) ·
+        Tạo bởi @dau["NguoiTao"] ngày @ngay(dau["NgayTao"])
+        @if (tt == 4) { <text> · Công bố @ngay(dau["NgayCongBo"])</text> }
+    </p>
+    @if (dau["GhiChuTuChoi"] != DBNull.Value && tt != 4)
+    {
+        <div class="alert alert-warning"><b>Bị từ chối:</b> @dau["GhiChuTuChoi"]</div>
+    }
+</div>
+
+<div class="dt-box">
+    <h4>Điểm tối đa từng CLO</h4>
+    <table class="table table-bordered table-condensed">
+        <thead><tr><th>CLO</th><th>Mô tả</th><th class="text-center">Điểm tối đa</th></tr></thead>
+        <tbody>
+            @foreach (DataRow r in Model.Tables[1].Rows)
+            {
+                if (r["DiemToiDa"] == DBNull.Value) { continue; }
+                <tr>
+                    <td>@r["MaCLO"]</td><td>@r["MoTa"]</td>
+                    <td class="text-center">@(Convert.ToDecimal(r["DiemToiDa"]).ToString("0.##"))</td>
+                </tr>
+            }
+            @if (Convert.ToDecimal(dau["TongDiemToiDa"]) == 0)
+            {
+                <tr><td colspan="3" class="text-center text-muted">Chưa đặt điểm tối đa từng CLO.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="dt-box">
+    <h4>Lớp học phần</h4>
+    <table class="table table-bordered table-condensed">
+        <thead><tr><th>Lớp</th><th class="text-center">Sĩ số</th><th class="text-center">Có điểm</th><th class="text-center">Vắng</th><th class="text-center">Cấm thi</th></tr></thead>
+        <tbody>
+            @foreach (DataRow r in Model.Tables[2].Rows)
+            {
+                <tr>
+                    <td>@r["MaLopHP"]</td><td class="text-center">@r["SiSo"]</td>
+                    <td class="text-center">@r["SoCoDiem"]</td><td class="text-center">@r["SoVang"]</td><td class="text-center">@r["SoCamThi"]</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Tables[3].Rows.Count > 0)
+{
+    <div class="dt-box">
+        <h4>Thống kê theo CLO (sinh viên có dự thi)</h4>
+        <table class="table table-bordered table-condensed">
+            <thead><tr><th>CLO</th><th class="text-center">Điểm tối đa</th><th class="text-center">Số SV</th><th class="text-center">Điểm TB</th><th class="text-center">Số SV đạt (≥ ngưỡng)</th></tr></thead>
+            <tbody>
+                @foreach (DataRow r in Model.Tables[3].Rows)
+                {
+                    <tr>
+                        <td>@r["MaCLO"]</td>
+                        <td class="text-center">@(Convert.ToDecimal(r["DiemToiDa"]).ToString("0.##"))</td>
+                        <td class="text-center">@r["SoSV"]</td>
+                        <td class="text-center">@(r["DiemTB"] == DBNull.Value ? "—" : Convert.ToDecimal(r["DiemTB"]).ToString("0.00"))</td>
+                        <td class="text-center">@r["SoSVDat"]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.Tables[5].Rows.Count > 0)
+{
+    <div class="dt-box">
+        <h4>Sinh viên cấm thi (điểm 0)</h4>
+        <ul>
+            @foreach (DataRow r in Model.Tables[5].Rows)
+            {
+                <li>@r["MaSV"]@(r["GhiChu"] == DBNull.Value ? "" : " – " + r["GhiChu"])</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="dt-box">
+    <h4>Lịch sử</h4>
+    <table class="table table-bordered table-condensed">
+        <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Hành động</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+            @foreach (DataRow r in Model.Tables[4].Rows)
+            {
+                <tr>
+                    <td>@Convert.ToDateTime(r["NgayThucHien"]).ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@r["HoTen"]</td><td>@hanhDong(r["HanhDong"])</td><td>@r["GhiChu"]</td>
+                </tr>
+            }
+            @if (Model.Tables[4].Rows.Count == 0)
+            {
+                <tr><td colspan="4" class="text-center text-muted">Chưa có.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

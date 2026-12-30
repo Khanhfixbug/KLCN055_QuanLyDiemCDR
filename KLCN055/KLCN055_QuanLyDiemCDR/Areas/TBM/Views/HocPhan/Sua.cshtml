@@ -1,0 +1,68 @@
+﻿@model KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.ChiTietHocPhanDto
+@{ ViewBag.Title = "Sửa học phần " + Model.MaHocPhan; }
+<h2>Chỉnh sửa học phần @Model.MaHocPhan – @Model.TenMonHoc</h2>
+<p class="text-muted">CTĐT: @Model.MaCTDT – @Model.TenCTDT | Khoa quản lý: @Model.TenKhoa</p>
+@if (TempData["ThongBao"] != null)
+{<div class="alert alert-success">@TempData["ThongBao"]</div>}
+@if (TempData["Loi"] != null)
+{<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+@using (Html.BeginForm("Luu", "HocPhan", new { area = "TBM" }, FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.Hidden("MaHocPhan", Model.MaHocPhan)
+    <div class="form-group"><label>Tên học phần</label><input name="TenMonHoc" class="form-control" value="@Model.TenMonHoc" /></div>
+    <div class="form-group"><label>Mã tự quản</label><input name="MaTuQuan" class="form-control" value="@Model.MaTuQuan" /></div>
+    <div class="form-group"><label>Khối kiến thức</label><input name="KhoiKienThuc" class="form-control" value="@Model.KhoiKienThuc" /></div>
+    <div class="form-group"><label>Số tín chỉ</label><input name="SoTinChi" type="number" class="form-control" value="@Model.SoTinChi" style="width:120px" /></div>
+    <div class="form-group">
+        <label>Loại HP</label>
+        <select name="LoaiHP" class="form-control" style="width:200px">
+            @foreach (var l in new[] { "Bắt buộc", "Tự chọn" })
+            {
+                if (l == Model.LoaiHP)
+                {
+                    <option value="@l" selected>@l</option>
+ }
+                else
+                {
+                    <option value="@l">@l</option>
+}
+            }
+        </select>
+    </div>
+    <div class="form-check mb-3">
+        <input type="checkbox" name="LaHocPhanCotLoi" value="true" id="cotloi" @(Model.LaHocPhanCotLoi ? "checked" : "") />
+        <input type="hidden" name="LaHocPhanCotLoi" value="false" />
+        <label for="cotloi">Học phần cốt lõi</label>
+    </div>
+    <div class="form-group">
+        <label>Ma trận PLO (JSON)</label>
+        <textarea name="MaTranJson" rows="6" class="form-control">@Model.MaTranJson</textarea>
+        <small class="text-muted">Ví dụ: [{"MaPLO":"PLO2","KyHieu":"C3"},{"MaPLO":"PLO6","KyHieu":"P2"}]</small>
+    </div>
+    <button type="submit" class="btn btn-primary">Lưu học phần</button>
+}
+
+<hr />
+<h4>CLO của học phần</h4>
+<table class="table table-bordered table-sm">
+    <thead><tr><th>Mã CLO</th><th>Mô tả</th><th>Mức NL</th><th>Ngưỡng đạt (%)</th><th>PLO liên quan</th></tr></thead>
+    <tbody>
+        @foreach (var c in Model.DsCLO)
+        {
+            <tr><td>@c.MaCLO</td><td>@c.MoTa</td><td>@c.MucNangLuc</td><td>@c.NguongDatPhanTram</td><td>@c.CacPLO</td></tr>
+        }
+    </tbody>
+</table>
+@using (Html.BeginForm("LuuCLO", "HocPhan", new { area = "TBM" }, FormMethod.Post, new { @class = "form-inline" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.Hidden("MaHocPhan", Model.MaHocPhan)
+    <input class="form-control mr-2 mb-2" name="MaCLO" placeholder="CLO1" required style="width:100px" />
+    <input class="form-control mr-2 mb-2" name="MoTa" placeholder="Mô tả CLO" required style="width:350px" />
+    <input class="form-control mr-2 mb-2" name="MucNangLuc" type="number" value="2" style="width:90px" />
+    <input class="form-control mr-2 mb-2" name="NguongDat" type="number" value="40" readonly title="Ngưỡng đạt CLO cố định 40%" style="width:90px" />
+    <input class="form-control mr-2 mb-2" name="CacPLO" placeholder="PLO2,PLO3" style="width:160px" />
+    <button type="submit" class="btn btn-success mb-2">Lưu CLO</button>
+}

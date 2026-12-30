@@ -1,0 +1,109 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CLOFullDto>
+@{
+    ViewBag.Title = "Chuẩn đầu ra CLO";
+    var dsHP = ViewBag.DsHP as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.HocPhanTBMDto>;
+    string loc = ViewBag.MaHocPhanLoc;
+    var mucDo = new List<string> { "C1", "C2", "C3", "C4", "C5", "C6", "P1", "P2", "P3", "P4", "P5", "P6", "A1", "A2", "A3", "A4", "A5", "A6", "R1", "R2", "R3", "R4", "R5", "R6" };
+}
+<div class="page-card">
+    <h2 class="page-title">Chuẩn Đầu Ra CLO</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+    @using (Html.BeginForm("CLO", "OBE", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px" }))
+    {
+        <select name="maHocPhan" class="form-control" style="width:420px" onchange="this.form.submit()">
+            <option value="">— Tất cả học phần —</option>
+            @foreach (var h in dsHP)
+            {
+                var giaTri = h.MaHocPhan + "|" + h.MaCTDT;
+                if (giaTri == loc)
+                {
+                    <option value="@giaTri" selected>@h.MaHocPhan - @h.TenMonHoc (@h.MaCTDT)</option>
+ }
+                else
+                {
+                    <option value="@giaTri">@h.MaHocPhan - @h.TenMonHoc (@h.MaCTDT)</option>
+}
+            }
+        </select>
+    }
+    <div class="table-responsive" style="max-height:360px;overflow-y:auto">
+        <table class="table table-cdr table-hover" style="margin-bottom:0">
+            <thead><tr><th>Mã CLO</th><th>Mô tả</th><th class="text-center">MĐNL cử nhân</th><th class="text-center">MĐNL kỹ sư</th><th class="text-center">Ngưỡng đạt (%)</th><th>Mã HP</th><th>Tên môn</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr class="row-clo" data-id="@c.CLOId" data-ma="@c.MaCLO" data-mota="@c.MoTa"
+                        data-cn="@c.MucDoNangLuc_CuNhan" data-ks="@c.MucDoNangLuc_KySu" data-ng="@c.NguongDatPhanTram" data-hp="@(c.MaHocPhan + "|" + c.MaCTDT)">
+                        <td><b>@c.MaCLO</b></td>
+                        <td>@c.MoTa</td>
+                        <td class="text-center">@c.MucDoNangLuc_CuNhan</td>
+                        <td class="text-center">@c.MucDoNangLuc_KySu</td>
+                        <td class="text-center">@c.NguongDatPhanTram</td>
+                        <td>@c.MaHocPhan</td>
+                        <td>@c.TenMonHoc</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">Chỉnh sửa CLO</div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("LuuCLO", "OBE", new { area = "TBM" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="CLOId" id="hidCLOId" />
+            <input type="hidden" name="maHocPhanLoc" value="@loc" />
+            <div class="row">
+                <div class="col-md-4 form-group">
+                    <label>Học phần</label>
+                    <select id="selHP" class="form-control" name="MaHocPhan">@foreach (var h in dsHP)
+                    {<option value="@(h.MaHocPhan + "|" + h.MaCTDT)">@h.MaHocPhan - @h.TenMonHoc (@h.MaCTDT)</option>}</select>
+                </div>
+                <div class="col-md-2 form-group"><label>Mã CLO *</label><input id="txtMaCLO" class="form-control" name="MaCLO" required /></div>
+                <div class="col-md-2 form-group"><label>Ngưỡng đạt (%)</label><input id="txtNg" type="number" class="form-control" name="NguongDat" value="40" readonly title="Ngưỡng đạt CLO cố định 40%" /></div>
+                <div class="col-md-2 form-group">
+                    <label>MĐNL cử nhân</label>
+                    <select id="selCN2" class="form-control" name="MucCuNhan"><option value="">—</option>@foreach (var m in mucDo)
+                    {<option>@m</option>}</select>
+                </div>
+                <div class="col-md-2 form-group">
+                    <label>MĐNL kỹ sư</label>
+                    <select id="selKS2" class="form-control" name="MucKySu"><option value="">—</option>@foreach (var m in mucDo)
+                    {<option>@m</option>}</select>
+                </div>
+            </div>
+            <div class="form-group"><label>Mô tả</label><input id="txtMoTa" class="form-control" name="MoTa" /></div>
+            <div class="text-center" style="padding:8px 0">
+                <button type="submit" name="IsNew" value="True" class="btn btn-them" style="min-width:100px">Thêm</button>
+                <button type="submit" name="IsNew" value="False" class="btn btn-sua" style="min-width:100px">Sửa</button>
+                <button type="button" id="btnXoaCLO" class="btn btn-xoa" style="min-width:100px">Xóa</button>
+                <a href="@Url.Action("CLO", new { area = "TBM", maHocPhan = loc })" class="btn btn-default" style="min-width:100px">Làm mới</a>
+            </div>
+        }
+    </div>
+</div>
+@section scripts {
+    <script>
+    $(function () {
+        $('.row-clo').on('click', function () {
+            var d = $(this).data();
+            $('#hidCLOId').val(d.id); $('#txtMaCLO').val(d.ma); $('#txtMoTa').val(d.mota);
+            $('#selCN2').val(d.cn); $('#selKS2').val(d.ks); $('#txtNg').val(d.ng); $('#selHP').val(d.hp);
+            $('.row-clo').css('background', ''); $(this).css('background', '#eaf2f8');
+        });
+        $('#btnXoaCLO').on('click', function () {
+            var id = $('#hidCLOId').val();
+            if (!id) { alert('Chọn dòng CLO cần xóa.'); return; }
+            if (!confirm('Xóa CLO này?')) return;
+            $.post('@Url.Action("XoaCLO", new { area = "TBM" })', { CLOId: id, maHocPhanLoc: '@loc' })
+             .done(function () { location.reload(); })
+             .fail(function (x) { alert('Lỗi: ' + (x.responseText || x.statusText)); });
+        });
+    });
+    </script>
+}

@@ -1,0 +1,333 @@
+﻿@using KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs
+@{
+    ViewBag.Title = "Import lớp học phần từ Excel";
+    var dsCTDT = ViewBag.DsCTDT as List<ImportCTDTDto> ?? new List<ImportCTDTDto>();
+}
+
+<h2>Import lớp học phần từ Excel (file khoa gửi)</h2>
+
+@Html.AntiForgeryToken()
+
+<div style="margin-bottom:15px;">
+    <div style="margin-bottom:10px;">
+        <label>1. Chọn chương trình đào tạo (CTĐT được phân công cho bộ môn của bạn):</label>
+        <select id="MaCTDT" class="form-control" style="width:520px;">
+            <option value="">-- Chọn CTĐT --</option>
+            @foreach (var c in dsCTDT)
+            {
+                var nhan = c.MaCTDT + " – " + c.TenCTDT
+                         + (c.NamBanHanh > 0 ? " (" + c.NamBanHanh + "–" + (c.NamBanHanh + 4) + ")" : "")
+                         + " – " + c.SoMon + " môn của bộ môn";
+                <option value="@c.MaCTDT">@nhan</option>
+            }
+        </select>
+        @if (dsCTDT.Count == 0)
+        {
+            <div class="text-danger" style="margin-top:5px;">Bộ môn của bạn chưa được phân công CTĐT nào (chưa có học phần nào gán cho bộ môn).</div>
+        }
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <label>2. Chọn học kỳ (12 học kỳ của CTĐT: Học kỳ 1–8 và Học kỳ hè năm 1–4, hè năm 1 nằm giữa Học kỳ 2 và Học kỳ 3):</label>
+        <select id="HocKyId" class="form-control" style="width:520px;" disabled>
+            <option value="">-- Chọn CTĐT trước --</option>
+        </select>
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <label>3. Chọn file Excel (.xls / .xlsx):</label>
+        <input type="file" id="fileExcel" accept=".xls,.xlsx" />
+    </div>
+
+    <button type="button" id="btnPreview" class="btn btn-primary">Xem trước</button>
+    <div class="text-muted" style="margin-top:6px;">Ràng buộc chính: Mã HP có trong CTĐT và tên lớp (cột "Lớp dự kiến"/"Tên lớp", VD 16DHTH12) bắt đầu bằng khóa của CTĐT. Nếu file có cột Tên môn học, Số TC, Số tiết LT, Số tiết TH, Khoa chủ quản thì phải khớp học phần. Mã lớp học phần không được trùng. Giảng viên dự kiến tìm theo Mã GV (mã giảng viên, rồi tài khoản) và phải khớp họ tên trong file; không có mã thì đối chiếu theo họ tên. Giảng viên ngoài bộ môn/khoa (thỉnh giảng) vẫn được phân công.</div>
+    <button type="button" id="btnImport" class="btn btn-success" disabled>Import</button>
+</div>
+
+<div id="summary" style="margin-bottom:10px;"></div>
+
+<table id="tblPreview" class="table table-bordered" style="display:none;">
+    <thead>
+        <tr>
+            <th>Mã LHP</th>
+            <th>Mã HP</th>
+            <th>Tên môn học</th>
+            <th>Lớp</th>
+            <th>Mã GV dự kiến</th>
+            <th>GV dự kiến (file)</th>
+            <th>GV hệ thống</th>
+            <th>Trạng thái</th>
+            <th>Ghi chú</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<div id="importResult"></div>
+
+@section scripts {
+@* Dùng jQuery của layout (nạp cuối trang); không nạp thêm bản jQuery thứ hai *@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+    var previewRows = [];
+
+    function normalizeText(s) { return (s || '').toString().trim().toLowerCase(); }
+
+    function esc(s) {
+        return $('<div>').text(s == null ? '' : s).html();
+    }
+
+    function resetKetQua() {
+        previewRows = [];
+        $('#tblPreview tbody').empty();
+        $('#tblPreview').hide();
+        $('#btnImport').prop('disabled', true);
+        $('#summary').empty();
+        $('#importResult').empty();
+    }
+
+    /* Đổi CTĐT -> tải lại danh sách học kỳ của CTĐT đó và xóa kết quả xem trước cũ */
+    $('#MaCTDT').change(function () {
+        resetKetQua();
+        $('#fileExcel').val('');
+
+        var ma = $(this).val();
+        var $hk = $('#HocKyId').prop('disabled', true).empty();
+
+        if (!ma) {
+            $hk.append($('<option>').val('').text('-- Chọn CTĐT trước --'));
+            return;
+        }
+
+        $hk.append($('<option>').val('').text('Đang tải học kỳ...'));
+
+        $.ajax({
+            url: '@Url.Action("HocKyTheoCTDT", "ImportLopHocPhan", new { area = "TBM" })',
+            type: 'GET',
+            data: { maCTDT: ma },
+            success: function (res) {
+                $hk.empty();
+                if (!res.ok) { alert(res.message); $hk.append($('<option>').val('').text('-- Lỗi tải học kỳ --')); return; }
+
+                $hk.append($('<option>').val('').text('-- Chọn học kỳ --'));
+                res.items.forEach(function (x) {
+                    $hk.append($('<option>').val(x.HocKyId).text(x.TenHocKy));
+                });
+                $hk.prop('disabled', false);
+            },
+            error: function (xhr) {
+                $hk.empty().append($('<option>').val('').text('-- Lỗi tải học kỳ --'));
+                alert('Lỗi tải học kỳ: ' + xhr.responseText);
+            }
+        });
+    });
+
+    /* cột đầu tiên khớp điều kiện theo thứ tự ưu tiên; -1 nếu không có */
+    function timCot(row, dieuKien) {
+        for (var k = 0; k < dieuKien.length; k++) {
+            var i = row.findIndex(dieuKien[k]);
+            if (i >= 0) return i;
+        }
+        return -1;
+    }
+
+    function parseWorkbook(wb) {
+        var sheet = wb.Sheets[wb.SheetNames[0]];
+        var data = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+
+        var headerIndex = -1, map = {};
+
+        for (var i = 0; i < data.length; i++) {
+            var row = data[i].map(normalizeText);
+
+            var maLhp = timCot(row, [function (x) { return x.indexOf('mã lhp') >= 0 || x.indexOf('ma lhp') >= 0 || x.indexOf('mã lớp học phần') >= 0 || x.indexOf('mã lớp hp') >= 0; }]);
+            var maHp  = timCot(row, [function (x) { return x.indexOf('mã hp') >= 0 || x.indexOf('ma hp') >= 0 || x === 'mã học phần'; }]);
+
+            if (maLhp >= 0 && maHp >= 0) {
+                headerIndex = i;
+                map.MaLopHP = maLhp;
+                map.MaHocPhan = maHp;
+                map.TenMonHoc = row.findIndex(function (x) { return x.indexOf('tên môn học') >= 0; });
+                map.MaGVDuKien = row.findIndex(function (x) { return x.indexOf('mã gv') >= 0; });
+                map.TenGVDuKien = timCot(row, [function (x) { return x.indexOf('giảng viên dự kiến') >= 0; },
+                                               function (x) { return x.indexOf('gv dự kiến') >= 0; }]);
+                map.SiSo = row.findIndex(function (x) { return x.indexOf('sĩ số') >= 0; });
+                map.Phong = row.findIndex(function (x) { return x.indexOf('phòng') >= 0; });
+                // Tên lớp sinh viên (16DHTH12): ưu tiên "lớp dự kiến", rồi "tên lớp", "lớp sinh viên", "lớp"
+                map.LopDuKien = timCot(row, [function (x) { return x.indexOf('lớp dự kiến') >= 0; },
+                                             function (x) { return x.indexOf('tên lớp') >= 0 && x.indexOf('học phần') < 0; },
+                                             function (x) { return x.indexOf('lớp sinh viên') >= 0; },
+                                             function (x) { return x === 'lớp'; }]);
+                map.SoTinChi = timCot(row, [function (x) { return x === 'số tc' || x === 'stc' || x === 'số tín chỉ' || x === 'tín chỉ'; }]);
+                map.SoTietLT = timCot(row, [function (x) { return x.indexOf('tiết lt') >= 0 || x.indexOf('tiết lý thuyết') >= 0 || x === 'lt'; }]);
+                map.SoTietTH = timCot(row, [function (x) { return x.indexOf('tiết th') >= 0 || x.indexOf('tiết thực hành') >= 0 || x === 'th'; }]);
+                map.KhoaChuQuan = timCot(row, [function (x) { return x.indexOf('khoa chủ quản') >= 0 || x.indexOf('khoa quản lý') >= 0; },
+                                               function (x) { return x === 'khoa'; }]);
+                break;
+            }
+        }
+
+        if (headerIndex < 0) throw 'Không tìm thấy dòng tiêu đề chứa "Mã LHP" (hoặc "Mã lớp học phần") và "Mã HP" (hoặc "Mã học phần").';
+
+        var rows = [];
+        for (var j = headerIndex + 1; j < data.length; j++) {
+            var r = data[j];
+            if (!r || r.length === 0) continue;
+
+            function get(idx) {
+                if (idx === undefined || idx === null || idx < 0 || idx >= r.length) return '';
+                return (r[idx] || '').toString().trim();
+            }
+
+            var item = {
+                MaLopHP: get(map.MaLopHP),
+                MaHocPhan: get(map.MaHocPhan),
+                TenMonHoc: get(map.TenMonHoc),
+                MaGVDuKien: get(map.MaGVDuKien),
+                TenGVDuKien: get(map.TenGVDuKien),
+                SiSo: parseInt(get(map.SiSo)) || null,
+                Phong: get(map.Phong),
+                LopDuKien: get(map.LopDuKien),
+                SoTinChi: get(map.SoTinChi),
+                SoTietLT: get(map.SoTietLT),
+                SoTietTH: get(map.SoTietTH),
+                KhoaChuQuan: get(map.KhoaChuQuan)
+            };
+
+            if (!item.MaLopHP && !item.MaHocPhan) continue;
+            rows.push(item);
+        }
+        return rows;
+    }
+
+    /* Chỉ import các dòng đạt mọi ràng buộc (kể cả chưa khớp giảng viên) */
+    function hopLe(rows) { return (rows || []).filter(function (r) { return r.TrangThai === 'Hợp lệ' || r.TrangThai === 'Thiếu GV'; }); }
+
+    function renderPreview(res) {
+        previewRows = res.rows;
+        var s = res.summary;
+
+        $('#summary').html(
+            'Tổng dòng trong file: <b>' + s.TongDongTrongFile + '</b> | ' +
+            'Hợp lệ (sẽ tạo lớp): <b>' + s.SoDongHopLe + '</b> | ' +
+            'Trong đó chưa khớp GV: <b>' + s.SoDongThieuGV + '</b> | ' +
+            'Không hợp lệ: <b>' + s.SoDongBoQua + '</b> | ' +
+            'Trùng mã lớp: <b>' + s.SoDongTrungMa + '</b>');
+
+        var tbody = $('#tblPreview tbody').empty();
+        res.rows.forEach(function (r) {
+            tbody.append('<tr>'
+                + '<td>' + esc(r.MaLopHP) + '</td>'
+                + '<td>' + esc(r.MaHocPhan) + '</td>'
+                + '<td>' + esc(r.TenMonHoc) + '</td>'
+                + '<td>' + esc(r.LopDuKien) + '</td>'
+                + '<td>' + esc(r.MaGVDuKien) + '</td>'
+                + '<td>' + esc(r.TenGVDuKien) + '</td>'
+                + '<td>' + esc(r.TenGVHeThong) + '</td>'
+                + '<td>' + esc(r.TrangThai) + '</td>'
+                + '<td>' + esc(r.GhiChu) + '</td>'
+                + '</tr>');
+        });
+
+        $('#tblPreview').show();
+        $('#btnImport').prop('disabled', hopLe(previewRows).length === 0);
+    }
+
+    $('#fileExcel').change(function () {
+        resetKetQua();
+
+        var file = this.files[0];
+        if (!file) return;
+
+        if (!$('#MaCTDT').val()) {
+            alert('Vui lòng chọn CTĐT trước khi chọn file Excel.');
+            $(this).val('');
+            return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = function (evt) {
+            try {
+                var data = new Uint8Array(evt.target.result);
+                var wb = XLSX.read(data, { type: 'array' });
+                var rows = parseWorkbook(wb);
+
+                if (!rows.length) { alert('File Excel không có dòng dữ liệu hợp lệ.'); return; }
+
+                $.ajax({
+                    url: '@Url.Action("Preview", "ImportLopHocPhan", new { area = "TBM" })',
+                    type: 'POST',
+                    data: {
+                        json: JSON.stringify(rows),
+                        maCTDT: $('#MaCTDT').val(),
+                        __RequestVerificationToken: $('input[name=__RequestVerificationToken]').val()
+                    },
+                    success: function (res) {
+                        if (!res.ok) { alert(res.message); return; }
+                        renderPreview(res);
+                    },
+                    error: function (xhr) { alert('Lỗi preview: ' + xhr.responseText); }
+                });
+            } catch (err) { alert(err); }
+        };
+        reader.readAsArrayBuffer(file);
+        $(this).val('');   // chọn lại đúng file đó (đã sửa) vẫn xem trước lại được
+    });
+
+    $('#btnPreview').click(function () {
+        if (!$('#MaCTDT').val()) { alert('Vui lòng chọn CTĐT trước.'); return; }
+        $('#fileExcel').trigger('click');
+    });
+
+    $('#btnImport').click(function () {
+        var dsImport = hopLe(previewRows);
+        if (!dsImport.length) { alert('Không có lớp nào hợp lệ để import.'); return; }
+        if (!$('#MaCTDT').val()) { alert('Vui lòng chọn CTĐT.'); return; }
+        if (!$('#HocKyId').val()) { alert('Vui lòng chọn học kỳ.'); return; }
+
+        var tenCTDT = $('#MaCTDT option:selected').text().trim();
+        var tenHK = $('#HocKyId option:selected').text().trim();
+        if (!confirm('Import ' + dsImport.length + ' dòng vào:\nCTĐT: ' + tenCTDT + '\nHọc kỳ: ' + tenHK + ' ?')) return;
+
+        $.ajax({
+            url: '@Url.Action("Import", "ImportLopHocPhan", new { area = "TBM" })',
+            type: 'POST',
+            data: {
+                json: JSON.stringify(dsImport),
+                hocKyId: $('#HocKyId').val(),
+                maCTDT: $('#MaCTDT').val(),
+                __RequestVerificationToken: $('input[name=__RequestVerificationToken]').val()
+            },
+            success: function (res) {
+                if (!res.ok) { alert(res.message); return; }
+
+                var s = res.summary;
+                var html = '<h3>Kết quả import</h3><p>'
+                    + 'Tổng dòng file: <b>' + s.TongDongTrongFile + '</b><br/>'
+                    + 'Hợp lệ: <b>' + s.SoDongHopLe + '</b><br/>'
+                    + 'Bỏ qua: <b>' + s.SoDongBoQua + '</b><br/>'
+                    + 'Lớp đã tạo: <b>' + s.SoLopDaTao + '</b><br/>'
+                    + 'Phân công GV: <b>' + s.SoGVPhanCong + '</b><br/>'
+                    + 'Lỗi: <b>' + s.SoLoi + '</b></p>';
+
+                html += '<table class="table table-bordered"><thead><tr>'
+                    + '<th>Mã LHP</th><th>Mã HP</th><th>Tên môn</th><th>GV</th><th>Trạng thái</th><th>Ghi chú</th>'
+                    + '</tr></thead><tbody>';
+
+                res.details.forEach(function (d) {
+                    html += '<tr><td>' + esc(d.MaLopHP) + '</td>'
+                        + '<td>' + esc(d.MaHocPhan) + '</td>'
+                        + '<td>' + esc(d.TenMonHoc) + '</td>'
+                        + '<td>' + esc(d.TenGV) + '</td>'
+                        + '<td>' + esc(d.TrangThai) + '</td>'
+                        + '<td>' + esc(d.GhiChu) + '</td></tr>';
+                });
+
+                html += '</tbody></table>';
+                $('#importResult').html(html);
+            },
+            error: function (xhr) { alert('Lỗi import: ' + xhr.responseText); }
+        });
+    });
+</script>
+}

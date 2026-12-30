@@ -1,0 +1,152 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.HocPhanFullDto>
+@{
+    ViewBag.Title = "Danh mục học phần";
+    var dsCTDT = ViewBag.DsCTDT as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CTDTDto>;
+    var dsBoMon = ViewBag.DsBoMon as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.BoMonDto>;
+    var dsYeCau = ViewBag.DsYeCau as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.YeCauDto>;
+    string loc = ViewBag.MaCTDTLoc; int? boMonLoc = ViewBag.BoMonIdLoc; string tenLoc = ViewBag.TenMonHocLoc; bool cotLoi = ViewBag.ChiCotLoi;
+}
+
+<div class="page-card">
+    <h2 class="page-title">Danh mục học phần</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @using (Html.BeginForm("DanhMuc", "HocPhan", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px;flex-wrap:wrap" }))
+    {
+        <select name="maCTDT" class="form-control" style="width:230px;margin:0 6px 6px 0">
+            @foreach (var c in dsCTDT)
+            {
+                if (c.MaCTDT == loc)
+                {
+                    <option value="@c.MaCTDT" selected>@c.TenCTDT</option>
+ }
+                else
+                {
+                    <option value="@c.MaCTDT">@c.TenCTDT</option>
+}
+            }
+        </select>
+        <select name="boMonId" class="form-control" style="width:230px;margin:0 6px 6px 0">
+            <option value="">— Tất cả bộ môn —</option>
+            @foreach (var b in dsBoMon)
+            {
+                if (b.BoMonId == boMonLoc)
+                {
+                    <option value="@b.BoMonId" selected>@b.TenBoMon</option>
+ }
+                else
+                {
+                    <option value="@b.BoMonId">@b.TenBoMon</option>
+}
+            }
+        </select>
+        <input type="text" name="tenMonHoc" value="@tenLoc" placeholder="🔍 Tên môn..." class="form-control" style="width:190px;margin:0 6px 6px 0" />
+        <label style="font-weight:normal;margin:0 8px 6px 0"><input type="checkbox" name="chiCotLoi" value="true" @(cotLoi ? "checked" : "") /> Cốt lõi</label>
+        <button class="btn btn-ducuong" style="margin-bottom:6px">Lọc</button>
+        <a href="@Url.Action("TrangChu", new { area = "TBM" })" class="btn btn-default" style="margin-bottom:6px">← Trang chủ</a>
+    }
+
+    <div class="panel-head">Học phần thuộc bộ môn – nhấp vào một dòng để nạp xuống form đề xuất bên dưới</div>
+    <div class="table-responsive" style="max-height:380px;overflow-y:auto">
+        <table class="table table-cdr table-hover" style="margin-bottom:0">
+            <thead><tr><th>Mã HP</th><th>Tên môn</th><th class="text-center">TC</th><th>Loại</th><th>Bộ môn</th><th>CTĐT</th><th>CNHP</th><th class="text-center">Trạng thái YC</th></tr></thead>
+            <tbody>
+                @foreach (var h in Model)
+                {
+                    <tr class="row-hp" data-ma="@h.MaHocPhan" data-ten="@h.TenMonHoc" data-tc="@h.SoTinChi" data-lt="@h.SoTinChiLT" data-th="@h.SoTinChiTH" data-loai="@h.LoaiHP" data-cotloi="@h.LaHocPhanCotLoi" data-khoi="@h.KhoiKienThuc" data-tq="@h.MaTuQuan">
+                        <td><b>@h.MaHocPhan</b></td>
+                        <td>@h.TenMonHoc</td>
+                        <td class="text-center">@h.SoTinChi</td>
+                        <td>@h.LoaiHP</td>
+                        <td>@h.TenBoMon</td>
+                        <td>@h.MaCTDT</td>
+                        <td style="color:#c0392b">@h.TenCNHP</td>
+                        <td class="text-center">
+                            @if (h.TrangThaiYeCau == "ChoPheDuyet")
+                            {<span class="badge-role" style="background:#f0ad4e">Chờ duyệt</span> }
+                            else if (h.TrangThaiYeCau == "DaDuyet")
+                            { <span class="badge-role" style="background:#5cb85c">Đã duyệt</span> }
+                            else if (h.TrangThaiYeCau == "TuChoi")
+                            { <span class="badge-role" style="background:#d9534f">Từ chối</span>}
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">📝 Đề xuất sửa học phần (gửi BCN Khoa duyệt)</div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("GuiYeCauSua", "HocPhan", new { area = "TBM" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="maCTDTLoc" value="@loc" /><input type="hidden" name="boMonIdLoc" value="@boMonLoc" />
+            <input type="hidden" name="tenMonHocLoc" value="@tenLoc" /><input type="hidden" name="chiCotLoiLoc" value="@cotLoi" />
+            <div class="row">
+                <div class="col-md-3 form-group"><label>Mã HP *</label><input id="txtMaHP" class="form-control" name="MaHocPhan" readonly style="background:#e9ecef" required /></div>
+                <div class="col-md-3 form-group"><label>Mã tự quản</label><input id="txtMaTQ" class="form-control" name="MaTuQuan" /></div>
+                <div class="col-md-6 form-group"><label>Tên môn *</label><input id="txtTen" class="form-control" name="TenMonHoc" required /></div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 form-group">
+                    <label>Khối KT</label>
+                    <select id="selKhoi" class="form-control" name="KhoiKienThuc"><option>Giáo dục đại cương</option><option>Cơ sở ngành</option><option>Chuyên ngành</option></select>
+                </div>
+                <div class="col-md-2 form-group"><label>Số TC</label><input id="txtTC" type="number" class="form-control" name="SoTinChi" /></div>
+                <div class="col-md-2 form-group"><label>TC LT</label><input id="txtLT" type="number" class="form-control" name="SoTinChiLT" /></div>
+                <div class="col-md-2 form-group"><label>TC TH</label><input id="txtTH" type="number" class="form-control" name="SoTinChiTH" /></div>
+                <div class="col-md-3 form-group">
+                    <label>Loại HP</label>
+                    <select id="selLoai" class="form-control" name="LoaiHP"><option>Bắt buộc</option><option>Tự chọn</option></select>
+                </div>
+            </div>
+            <div class="form-group"><label>Lý do / Mô tả đề xuất *</label><textarea class="form-control" name="MoTaYeCau" rows="2" required placeholder="VD: Đề nghị chuyển 1 TC sang thực hành..."></textarea></div>
+            <div class="checkbox"><label><input type="checkbox" id="chkCotLoi" name="LaHocPhanCotLoi" value="true" /><input type="hidden" name="LaHocPhanCotLoi" value="false" /> Học phần cốt lõi</label></div>
+            <button class="btn btn-ducuong">📤 Gửi yêu cầu sửa</button>
+            <a href="@Url.Action("DanhMuc", new { area = "TBM", maCTDT = loc, boMonId = boMonLoc, tenMonHoc = tenLoc, chiCotLoi = cotLoi })" class="btn btn-default">Làm mới</a>
+        }
+    </div>
+</div>
+
+@if (dsYeCau != null && dsYeCau.Count > 0)
+{
+    <div class="page-card">
+        <div class="panel-head" style="border-radius:4px">Lịch sử yêu cầu tôi đã gửi</div>
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead><tr><th>#</th><th>Môn</th><th>Mô tả</th><th class="text-center">Trạng thái</th><th>Người xử lý</th><th>Lý do từ chối</th></tr></thead>
+            <tbody>
+                @foreach (var y in dsYeCau)
+                {
+                    <tr>
+                        <td>@y.YeCauId</td>
+                        <td>@y.MaHocPhan – @y.TenMonHoc</td>
+                        <td>@y.MoTaYeCau</td>
+                        <td class="text-center">@y.TrangThai</td>
+                        <td>@y.NguoiXuLy</td>
+                        <td style="color:#c0392b">@y.LyDoTuChoi</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section scripts {
+    <script>
+    $(function () {
+        $('.row-hp').on('click', function () {
+            var d = $(this).data();
+            $('#txtMaHP').val(d.ma); $('#txtMaTQ').val(d.tq); $('#txtTen').val(d.ten);
+            $('#selKhoi').val(d.khoi); $('#txtTC').val(d.tc); $('#txtLT').val(d.lt); $('#txtTH').val(d.th);
+            $('#selLoai').val(d.loai); $('#chkCotLoi').prop('checked', String(d.cotloi) === 'True');
+            $('.row-hp').css('background', ''); $(this).css('background', '#eaf2f8');
+            $('textarea[name="MoTaYeCau"]').focus();
+        });
+    });
+    </script>
+}

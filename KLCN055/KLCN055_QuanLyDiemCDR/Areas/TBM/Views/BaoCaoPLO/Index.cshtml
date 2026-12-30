@@ -1,0 +1,8 @@
+﻿@model System.Data.DataSet
+@{
+    ViewBag.Title = "Kết quả PLO theo khóa";
+}
+<div class="page-card">
+    <h2 class="page-title" style="margin-top:0">Kết quả đạt chuẩn đầu ra chương trình (PLO)</h2>
+    @Html.Partial("~/Views/Shared/_BaoCaoPLO.cshtml", Model)
+</div>

@@ -1,0 +1,169 @@
+﻿@{
+    ViewBag.Title = "Đăng nhập";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Đăng nhập – Hệ thống quản lý CDR</title>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background-image: linear-gradient(rgba(8, 40, 70, .45), rgba(8, 40, 70, .45)),
+                              url('@Url.Content("~/Content/HinhAnh/thuvienhuit.jpg")');
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-attachment: fixed;
+            background-size: cover;
+        }
+
+        .login-wrapper {
+            display: flex;
+            width: 100%;
+            max-width: 920px;
+            background: #fff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+        }
+
+        /* ===== CỘT TRÁI: ẢNH KHUÔN VIÊN TRƯỜNG ===== */
+        .login-banner {
+            position: relative;
+            width: 45%;
+            min-height: 540px;
+            background: url('@Url.Content("~/Content/HinhAnh/nenhuit.jpg")') center/cover no-repeat;
+        }
+
+            .login-banner::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,0.45) 100%);
+            }
+
+        .banner-text {
+            position: absolute;
+            bottom: 24px;
+            left: 22px;
+            right: 22px;
+            color: #fff;
+            z-index: 2;
+            background: rgba(0, 0, 0, 0.45);
+            padding: 14px 16px;
+            border-radius: 10px;
+        }
+
+            .banner-text h5 {
+                font-weight: 700;
+                margin-bottom: 4px;
+            }
+
+            .banner-text p {
+                font-size: 13px;
+                opacity: .95;
+                margin: 0;
+            }
+
+        .login-card {
+            width: 55%;
+            padding: 46px 44px 30px;
+        }
+
+        .logo-huit {
+            display: block;
+            width: 135px;
+            height: 135px;
+            margin: 0 auto 16px;
+            object-fit: contain;
+        }
+
+        .login-title {
+            text-align: center;
+            font-weight: 700;
+            color: #0D6EFD;
+            margin-bottom: 6px;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: #6c757d;
+            font-size: 13.5px;
+            margin-bottom: 26px;
+        }
+
+        .form-label { font-weight: 600; font-size: 14px; }
+
+        .btn-login {
+            background: #0D6EFD;
+            border: none;
+            width: 100%;
+            padding: 10px;
+            font-weight: 600;
+        }
+        .btn-login:hover { background: #0b5ed7; }
+
+        .footer-note { font-size: 12px; }
+
+        /* ===== MOBILE: ẩn ảnh trường, form full màn ===== */
+        @@media (max-width: 768px) {
+            .login-banner { display: none; }
+            .login-card { width: 100%; padding: 36px 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+
+        <!-- ===== TRÁI: ẢNH KHUÔN VIÊN TRƯỜNG ===== -->
+        <div class="login-banner">
+            <div class="banner-text">
+                <h5>Trường Đại học Công Thương TP. Hồ Chí Minh</h5>
+                <p>Ho Chi Minh City University of Industry and Trade (HUIT)</p>
+            </div>
+        </div>
+
+        <!-- ===== PHẢI: LOGO + FORM ===== -->
+        <div class="login-card">
+            <img src="@Url.Content("~/Content/HinhAnh/logo-dai-hoc-cong-thuong-tphcm.jpg")" alt="Logo HUIT" class="logo-huit" />
+
+            <h3 class="login-title">Hệ thống quản lý CDR</h3>
+            <p class="login-subtitle">Quản lý & đánh giá chuẩn đầu ra học phần theo định hướng OBE</p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger py-2">
+                    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+                </div>
+            }
+
+            @using (Html.BeginForm("DangNhap", "Account", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label">Tài khoản</label>
+                    <input type="text" name="taiKhoan" class="form-control" placeholder="MSSV / Mã GV" required autofocus />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mật khẩu</label>
+                    <input type="password" name="matKhau" class="form-control" placeholder="Nhập mật khẩu" required />
+                </div>
+                <button type="submit" class="btn btn-login btn-primary text-white">Đăng nhập</button>
+            }
+
+            <p class="text-center text-muted mt-4 footer-note">
+                © 2026 HUIT – Khoa Công nghệ Thông tin
+            </p>
+        </div>
+    </div>
+</body>
+</html>

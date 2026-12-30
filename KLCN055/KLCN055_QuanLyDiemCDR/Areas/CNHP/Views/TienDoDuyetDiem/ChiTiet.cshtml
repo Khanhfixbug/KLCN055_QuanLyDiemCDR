@@ -1,0 +1,148 @@
+﻿﻿@using System.Data
+@using System.Linq
+@using KLCN055_QuanLyDiemCDR.Areas.CNHP.Controllers
+@{
+    ViewBag.Title = "Tiến độ duyệt điểm";
+    var dsLop = ViewBag.DsLop as DataTable;
+    var dsYC = ViewBag.DsYeuCau as DataTable;
+    int hocPhanId = ViewBag.HocPhanId;
+    var cacHK = dsLop == null ? new List<DataRow>() : dsLop.Rows.Cast<DataRow>()
+        .GroupBy(r => System.Convert.ToInt32(r["HocKyId"])).Select(g => g.First()).ToList();
+}
+
+<div class="container" style="margin-top:20px">
+    <p><a href="@Url.Action("Index", new { area = "CNHP" })">&larr; Quay lại danh sách học phần</a></p>
+    <h3 style="margin-top:0">Duyệt điểm: <strong>@ViewBag.TenMonHoc</strong> <small>(@ViewBag.MaHocPhan)</small></h3>
+    <p class="text-muted">GV chốt điểm từng lớp → CNHP tổng hợp các lớp của một học kỳ và gửi TBM → TBM duyệt → BCN Khoa công bố.
+        Lớp đã chốt nhưng chưa tổng hợp: GV có thể xin mở lại để sửa điểm, CNHP duyệt ở dưới.</p>
+
+    @if (dsYC != null && dsYC.Rows.Count > 0)
+    {
+        <div class="panel panel-warning">
+            <div class="panel-heading"><b>Yêu cầu mở lại nhập điểm đang chờ bạn duyệt (@dsYC.Rows.Count)</b></div>
+            <div class="table-responsive">
+                <table class="table table-bordered" style="margin-bottom:0">
+                    <thead><tr><th>Lớp</th><th>Người gửi</th><th>Lý do</th><th>Ngày gửi</th><th style="width:330px">Xử lý</th></tr></thead>
+                    <tbody>
+                        @foreach (DataRow y in dsYC.Rows)
+                        {
+                            <tr>
+                                <td><b>@y["MaLopHP"]</b><br /><small>HK@(y["HocKy"]) – @y["NamHoc"]</small></td>
+                                <td>@y["NguoiYeuCau"]</td>
+                                <td>@y["LyDo"]</td>
+                                <td>@(((DateTime)y["NgayTao"]).ToString("dd/MM/yyyy HH:mm"))</td>
+                                <td>
+                                    @using (Html.BeginForm("DuyetMoLai", "TienDoDuyetDiem", new { area = "CNHP" }, FormMethod.Post, new { style = "display:inline-block;margin:0 6px 6px 0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="lopHocPhanId" value="@y["LopHocPhanId"]" />
+                                        <input type="hidden" name="hocPhanId" value="@hocPhanId" />
+                                        <input type="hidden" name="dongY" value="true" />
+                                        <button class="btn btn-success btn-sm" onclick="return confirm('Mở lại nhập điểm lớp @y["MaLopHP"]? Lớp sẽ về trạng thái GV đang nhập.')">Đồng ý mở lại</button>
+                                    }
+                                    @using (Html.BeginForm("DuyetMoLai", "TienDoDuyetDiem", new { area = "CNHP" }, FormMethod.Post, new { @class = "form-inline", style = "display:inline-block" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="lopHocPhanId" value="@y["LopHocPhanId"]" />
+                                        <input type="hidden" name="hocPhanId" value="@hocPhanId" />
+                                        <input type="hidden" name="dongY" value="false" />
+                                        <label class="sr-only" for="lyDo_@y["YeuCauId"]">Lý do từ chối</label>
+                                        <input id="lyDo_@y["YeuCauId"]" class="form-control input-sm" name="lyDoTuChoi" placeholder="Lý do từ chối" required style="width:150px" />
+                                        <button class="btn btn-danger btn-sm">Từ chối</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (cacHK.Count == 0)
+    {
+        <div class="alert alert-info">Học phần chưa có lớp nào.</div>
+    }
+    @foreach (var hk in cacHK)
+    {
+        int hkId = System.Convert.ToInt32(hk["HocKyId"]);
+        var lops = dsLop.Rows.Cast<DataRow>().Where(r => System.Convert.ToInt32(r["HocKyId"]) == hkId).ToList();
+        int chuaChot = lops.Count(r => System.Convert.ToInt32(r["TrangThaiDuyetDiem"]) == 0);
+        int choTongHop = lops.Count(r => System.Convert.ToInt32(r["TrangThaiDuyetDiem"]) == 1);
+        <div class="panel panel-default">
+            <div class="panel-heading" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between">
+                <b>Học kỳ @hk["HocKy"] – @hk["NamHoc"] (@lops.Count lớp)</b>
+                @if (choTongHop > 0)
+                {
+                    using (Html.BeginForm("TongHop", "TienDoDuyetDiem", new { area = "CNHP" }, FormMethod.Post, new { @class = "form-inline", style = "margin:0" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="hocPhanId" value="@hocPhanId" />
+                        <input type="hidden" name="hocKyId" value="@hkId" />
+                        <label class="sr-only" for="ghiChu_@hkId">Ghi chú gửi TBM</label>
+                        <input id="ghiChu_@hkId" class="form-control input-sm" name="ghiChu" placeholder="Ghi chú gửi TBM (tuỳ chọn)" style="width:220px" />
+                        if (chuaChot > 0)
+                        {
+                            <button type="button" class="btn btn-primary btn-sm" disabled title="Còn @chuaChot lớp GV chưa chốt điểm">Tổng hợp &amp; gửi TBM</button>
+                            <small class="text-danger">Còn @chuaChot lớp chưa chốt</small>
+                        }
+                        else
+                        {
+                            <button class="btn btn-primary btn-sm" onclick="return confirm('Tổng hợp @choTongHop lớp đã chốt của học kỳ này và gửi TBM duyệt?')">Tổng hợp &amp; gửi TBM (@choTongHop lớp)</button>
+                        }
+                    }
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover" style="margin-bottom:0">
+                    <thead>
+                        <tr>
+                            <th>Mã lớp</th>
+                            <th>Giảng viên</th>
+                            <th class="text-center">Sĩ số</th>
+                            <th>Hạn nhập điểm</th>
+                            <th>Trạng thái</th>
+                            <th>Mốc thời gian</th>
+                            <th class="text-center">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (DataRow r in lops)
+                        {
+                            int tt = System.Convert.ToInt32(r["TrangThaiDuyetDiem"]);
+                            string mau = tt == 0 ? "default" : tt == 1 ? "warning" : tt == 2 ? "primary" : tt == 3 ? "info" : "success";
+                            <tr>
+                                <td><b>@r["MaLopHP"]</b></td>
+                                <td>@(r["GiangVien"] == DBNull.Value ? "(chưa phân công)" : r["GiangVien"])</td>
+                                <td class="text-center">@r["SiSo"]</td>
+                                <td>@(r["HanNhapDiem"] == DBNull.Value ? "" : ((DateTime)r["HanNhapDiem"]).ToString("dd/MM/yyyy"))</td>
+                                <td>
+                                    <span class="label label-@mau" style="font-size:12px">@TienDoDuyetDiemController.TenTrangThai(tt)</span>
+                                    @if (tt == 0 && r["GhiChuTuChoi"] != DBNull.Value)
+                                    {<br /><small class="text-danger">Bị trả lại: @r["GhiChuTuChoi"]</small>}
+                                </td>
+                                <td>
+                                    <small>
+                                        @if (r["NgayGuiDuyet"] != DBNull.Value)
+                                        {<span>GV chốt: @(((DateTime)r["NgayGuiDuyet"]).ToString("dd/MM/yyyy"))<br /></span>}
+                                        @if (r["NgayCNHPTongHop"] != DBNull.Value)
+                                        {<span>CNHP tổng hợp: @(((DateTime)r["NgayCNHPTongHop"]).ToString("dd/MM/yyyy"))<br /></span>}
+                                        @if (r["NgayDuyet"] != DBNull.Value)
+                                        {<span>TBM duyệt: @(((DateTime)r["NgayDuyet"]).ToString("dd/MM/yyyy"))<br /></span>}
+                                        @if (r["NgayCongBo"] != DBNull.Value)
+                                        {<span>Công bố: @(((DateTime)r["NgayCongBo"]).ToString("dd/MM/yyyy"))</span>}
+                                    </small>
+                                </td>
+                                <td class="text-center" style="vertical-align:middle">
+                                    <a class="btn btn-info btn-xs" href="@Url.Action("DiemLop", "TienDoDuyetDiem", new { area = "CNHP", lopHocPhanId = r["LopHocPhanId"] })">
+                                        <i class="glyphicon glyphicon-list-alt"></i> Xem điểm
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

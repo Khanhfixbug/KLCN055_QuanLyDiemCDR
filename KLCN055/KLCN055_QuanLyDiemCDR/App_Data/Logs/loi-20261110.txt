@@ -1,0 +1,42 @@
+[2026-11-10 19:03:20] [EmailNhacHan_TuDong]
+KLCN055_QuanLyDiemCDR.Repositories.BusinessException: Lỗi hệ thống khi thao tác với cơ sở dữ liệu. Vui lòng thử lại.
+   at KLCN055_QuanLyDiemCDR.Data.DbHelper.Proc(String tenSp, SqlParameter[] ps) in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\DbHelper.cs:line 56
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNgay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 38
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNeuDenGio() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 28
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanTuDong.Chay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 129
+[2026-11-10 19:04:20] [EmailNhacHan_TuDong]
+KLCN055_QuanLyDiemCDR.Repositories.BusinessException: Lỗi hệ thống khi thao tác với cơ sở dữ liệu. Vui lòng thử lại.
+   at KLCN055_QuanLyDiemCDR.Data.DbHelper.Proc(String tenSp, SqlParameter[] ps) in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\DbHelper.cs:line 56
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNgay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 38
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNeuDenGio() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 28
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanTuDong.Chay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 129
+[2026-11-10 19:05:20] [EmailNhacHan_TuDong]
+KLCN055_QuanLyDiemCDR.Repositories.BusinessException: Lỗi hệ thống khi thao tác với cơ sở dữ liệu. Vui lòng thử lại.
+   at KLCN055_QuanLyDiemCDR.Data.DbHelper.Proc(String tenSp, SqlParameter[] ps) in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\DbHelper.cs:line 56
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNgay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 38
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNeuDenGio() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 28
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanTuDong.Chay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 129
+[2026-11-10 19:06:20] [EmailNhacHan_TuDong]
+KLCN055_QuanLyDiemCDR.Repositories.BusinessException: Lỗi hệ thống khi thao tác với cơ sở dữ liệu. Vui lòng thử lại.
+   at KLCN055_QuanLyDiemCDR.Data.DbHelper.Proc(String tenSp, SqlParameter[] ps) in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\DbHelper.cs:line 56
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNgay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 38
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNeuDenGio() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 28
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanTuDong.Chay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 129
+[2026-11-10 19:07:55] [EmailNhacHan_TuDong]
+KLCN055_QuanLyDiemCDR.Repositories.BusinessException: Lỗi hệ thống khi thao tác với cơ sở dữ liệu. Vui lòng thử lại.
+   at KLCN055_QuanLyDiemCDR.Data.DbHelper.Proc(String tenSp, SqlParameter[] ps) in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\DbHelper.cs:line 56
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNgay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 38
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNeuDenGio() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 28
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanTuDong.Chay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 129
+[2026-11-10 19:08:55] [EmailNhacHan_TuDong]
+KLCN055_QuanLyDiemCDR.Repositories.BusinessException: Lỗi hệ thống khi thao tác với cơ sở dữ liệu. Vui lòng thử lại.
+   at KLCN055_QuanLyDiemCDR.Data.DbHelper.Proc(String tenSp, SqlParameter[] ps) in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\DbHelper.cs:line 56
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNgay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 38
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNeuDenGio() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 28
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanTuDong.Chay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 129
+[2026-11-10 19:09:55] [EmailNhacHan_TuDong]
+KLCN055_QuanLyDiemCDR.Repositories.BusinessException: Lỗi hệ thống khi thao tác với cơ sở dữ liệu. Vui lòng thử lại.
+   at KLCN055_QuanLyDiemCDR.Data.DbHelper.Proc(String tenSp, SqlParameter[] ps) in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\DbHelper.cs:line 56
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNgay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 38
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanService.GuiNeuDenGio() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 28
+   at KLCN055_QuanLyDiemCDR.Areas.GiangVien.Services.EmailNhacHanTuDong.Chay() in D:\KLCN055_DoAn\KLCN055\KLCN055_QuanLyDiemCDR\Areas\GiangVien\Services\EmailNhacHanService.cs:line 129

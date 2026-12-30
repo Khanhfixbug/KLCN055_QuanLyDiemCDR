@@ -1,0 +1,33 @@
+﻿@model KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CanhBaoDuyetDto
+
+@if (Model != null && Model.TongSo > 0)
+{
+    <div style="background:#fff8e6;border:1px solid #ffd76b;border-left:5px solid #f0ad4e;border-radius:4px;
+                padding:12px 18px;margin-top:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;
+                box-shadow:0 1px 2px rgba(0,0,0,.05)">
+        
+        <b style="color:#8a6d3b">Bạn có @Model.TongSo yêu cầu đang chờ xử lý:</b>
+
+        @if (Model.SoDeCuong > 0)
+        {
+            <a href="@Url.Action("Index", "DeCuong", new { area = "BCN", trangThai = "ChoDuyetBCN" })"
+               style="background:#337ab7;color:#fff;border-radius:3px;padding:3px 10px;font-weight:600;text-decoration:none">
+                @Model.SoDeCuong đề cương chờ duyệt
+            </a>
+        }
+        @if (Model.SoYeuCauSua > 0)
+        {
+            <a href="@Url.Action("Index", "YeCau", new { area = "BCN", chiChoDuyet = "True" })"
+               style="background:#f0ad4e;color:#fff;border-radius:3px;padding:3px 10px;font-weight:600;text-decoration:none">
+                @Model.SoYeuCauSua yêu cầu sửa học phần
+            </a>
+        }
+        @if (Model.SoLopDiem > 0)
+        {
+            <a href="@Url.Action("Index", "Diem", new { area = "BCN" })"
+               style="background:#5cb85c;color:#fff;border-radius:3px;padding:3px 10px;font-weight:600;text-decoration:none">
+                @Model.SoLopDiem lớp chờ công bố điểm
+            </a>
+        }
+    </div>
+}

@@ -1,0 +1,175 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.BCN.Data.PLOBCNDto>
+@{
+    ViewBag.Title = "Chuẩn đầu ra PLO";
+    var dsCTDT = ViewBag.DsCTDT as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CTDTDto>;
+    int? ctdtChon = ViewBag.CTDTChon as int?;
+    var mucDo = new[] {
+        "C1|Nhớ","C2|Hiểu","C3|Vận dụng","C4|Phân tích","C5|Đánh giá","C6|Sáng tạo",
+        "P1|Bắt chước","P2|Thao tác","P3|Chính xác","P4|Phối hợp","P5|Thuần thục","P6|Thực tế",
+        "A1|Tiếp nhận","A2|Đáp ứng","A3|Đánh giá","A4|Tổ chức","A5|Phẩm chất","A6|Thái độ" };
+}
+
+<style>
+    .plo-row {
+        cursor: pointer;
+    }
+
+        .plo-row.active > td {
+            background: #d9edf7 !important;
+        }
+
+    .plo-scroll {
+        max-height: 420px;
+        overflow-y: auto;
+        border: 1px solid #e3e6e8;
+    }
+
+        .plo-scroll .table {
+            margin-bottom: 0;
+        }
+
+        .plo-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+    .plo-ro[readonly] {
+        background: #ebebeb;
+    }
+</style>
+
+<div class="page-card">
+    <h2 class="page-title">Chuẩn đầu ra PLO theo CTĐT</h2>
+
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @using (Html.BeginForm("Index", "PLO", new { area = "BCN" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:14px" }))
+    {
+        <label style="margin-right:8px">Lọc theo CTĐT:</label>
+        <select name="ctdtId" class="form-control" style="min-width:320px" onchange="this.form.submit()">
+            <option value="">-- Tất cả CTĐT --</option>
+            @foreach (var c in dsCTDT)
+            {
+                <option value="@c.CTDTId" @(ctdtChon == c.CTDTId ? "selected" : "")>@c.TenCTDT</option>
+            }
+        </select>
+    }
+
+    <div class="plo-scroll">
+        <table class="table table-cdr table-hover" id="tblPLO">
+            <thead>
+                <tr>
+                    <th style="width:90px">Mã PLO</th>
+                    <th>Nội dung PLO</th>
+                    <th class="text-center" style="width:120px">MĐNL cử nhân</th>
+                    <th class="text-center" style="width:120px">MĐNL kỹ sư</th>
+                    <th class="text-center" style="width:80px">Thứ tự</th>
+                    <th style="width:260px">CTĐT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted">Chưa có PLO nào.</td></tr>
+                }
+                @foreach (var p in Model)
+                {
+                    <tr class="plo-row"
+                        data-id="@p.PLOId" data-ctdt="@p.TenCTDT" data-ma="@p.MaPLO"
+                        data-tt="@p.ThuTu" data-nd="@p.NoiDungPLO"
+                        data-cn="@p.MucDoNangLuc_CuNhan" data-ks="@p.MucDoNangLuc_KySu">
+                        <td><b>@p.MaPLO</b></td>
+                        <td>@p.NoiDungPLO</td>
+                        <td class="text-center">@p.MucDoNangLuc_CuNhan</td>
+                        <td class="text-center">@p.MucDoNangLuc_KySu</td>
+                        <td class="text-center">@p.ThuTu</td>
+                        <td>@p.TenCTDT</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">Chỉnh sửa PLO <small class="text-muted" id="hint">(nhấp vào một dòng ở bảng trên để chọn)</small></div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("Luu", "PLO", new { area = "BCN" }, FormMethod.Post, new { id = "frmPLO" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="PLOId" id="PLOId" />
+            <input type="hidden" name="ctdtLoc" value="@ctdtChon" />
+            <div class="row">
+                <div class="col-md-6 form-group"><label>Thuộc CTĐT</label><input class="form-control plo-ro" id="fCTDT" readonly /></div>
+                <div class="col-md-3 form-group"><label>Mã PLO</label><input class="form-control plo-ro" id="fMa" readonly /></div>
+                <div class="col-md-3 form-group"><label>Thứ tự</label><input type="number" class="form-control" name="ThuTu" id="fTT" disabled /></div>
+            </div>
+            <div class="form-group">
+                <label>Nội dung PLO</label>
+                <textarea class="form-control" name="NoiDungPLO" id="fND" rows="3" style="height:auto" disabled></textarea>
+            </div>
+            <div class="row">
+                <div class="col-md-3 form-group">
+                    <label>MĐNL cử nhân</label>
+                    <select class="form-control" name="MucCN" id="fCN" disabled>
+                        @foreach (var m in mucDo)
+                        {
+                            var s = m.Split('|');
+                            <option value="@s[0]">@s[0] – @s[1]</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 form-group">
+                    <label>MĐNL kỹ sư</label>
+                    <select class="form-control" name="MucKS" id="fKS" disabled>
+                        @foreach (var m in mucDo)
+                        {
+                            var s = m.Split('|');
+                            <option value="@s[0]">@s[0] – @s[1]</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-them" id="btnLuu" disabled>Lưu nội dung + mức NL</button>
+            <button type="button" class="btn btn-default" id="btnLamMoi">Làm mới</button>
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            var $ = window.jQuery;
+            function bat(on) {
+                $('#fTT, #fND, #fCN, #fKS, #btnLuu').prop('disabled', !on);
+            }
+            function xoa() {
+                $('#tblPLO tr.plo-row').removeClass('active');
+                $('#PLOId, #fCTDT, #fMa, #fTT, #fND').val('');
+                bat(false);
+            }
+            $('#tblPLO').on('click', 'tr.plo-row', function () {
+                var r = $(this);
+                $('#tblPLO tr.plo-row').removeClass('active');
+                r.addClass('active');
+                $('#PLOId').val(r.data('id'));
+                $('#fCTDT').val(r.data('ctdt'));
+                $('#fMa').val(r.data('ma'));
+                $('#fTT').val(r.data('tt'));
+                $('#fND').val(r.attr('data-nd'));
+                if (r.data('cn')) $('#fCN').val(r.data('cn'));
+                if (r.data('ks')) $('#fKS').val(r.data('ks'));
+                bat(true);
+                $('#fND').focus();
+            });
+            $('#btnLamMoi').on('click', xoa);
+            $('#frmPLO').on('submit', function () {
+                if (!$('#PLOId').val()) { alert('Vui lòng chọn một dòng PLO để sửa.'); return false; }
+            });
+        })();
+    </script>
+}

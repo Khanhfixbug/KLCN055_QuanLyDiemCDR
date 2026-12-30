@@ -1,0 +1,48 @@
+﻿@{
+    ViewBag.Title = "Không có quyền truy cập";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="error-container" style="text-align: center; padding: 60px 20px; max-width: 600px; margin: 0 auto;">
+    <div style="font-size: 120px; color: #f39c12; margin-bottom: 20px;">
+        <i class="glyphicon glyphicon-lock"></i>
+    </div>
+
+    <h1 style="color: #2c3e50; margin-bottom: 20px;">403 - Không có quyền truy cập</h1>
+
+    <p style="font-size: 18px; color: #7f8c8d; margin-bottom: 30px;">
+        Bạn không có quyền truy cập vào tài nguyên này.
+    </p>
+
+    @if (!string.IsNullOrEmpty(ViewBag.Action))
+    {
+        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-bottom: 30px; color: #856404;">
+            <i class="glyphicon glyphicon-info-sign"></i>
+            Hành động: <strong>@ViewBag.Action</strong> yêu cầu quyền truy cập đặc biệt.
+        </div>
+    }
+
+    <div style="margin-top: 40px;">
+        <a href="@Url.Action("Index", "Home")" class="btn btn-primary btn-lg" style="margin: 0 10px;">
+            <i class="glyphicon glyphicon-home"></i> Về trang chủ
+        </a>
+        <a href="javascript:history.back()" class="btn btn-default btn-lg" style="margin: 0 10px;">
+            <i class="glyphicon glyphicon-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid #ecf0f1;">
+        <p style="color: #95a5a6; font-size: 14px;">
+            Nếu bạn cần truy cập, vui lòng liên hệ quản trị viên hệ thống để được cấp quyền.
+        </p>
+    </div>
+</div>
+
+<style>
+    .error-container {
+        min-height: 60vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+</style>

@@ -1,0 +1,106 @@
+@using System.Data
+@using System.Linq
+@using KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs
+@using KLCN055_QuanLyDiemCDR.Areas.TBM.Data.Repositories
+@model DataSet
+@{
+    ViewBag.Title = "Sinh viên dự kiến tốt nghiệp";
+    var dsCTDT = ViewBag.DsCTDT as List<CTDTDto> ?? new List<CTDTDto>();
+    var dsKhoa = ViewBag.DsKhoa as List<string> ?? new List<string>();
+    string maCTDT = ViewBag.MaCTDT as string ?? "";
+    string maKhoa = ViewBag.MaKhoa as string ?? "";
+    string loi = ViewBag.Loi as string;
+}
+<style>
+    .tn-bar { background:#f6f8fa; border:1px solid #e3e6e8; border-radius:4px; padding:10px 14px; margin:8px 0 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .tn-bar select { height:34px; font-size:13px; }
+    .tn-note { color:#6b7280; font-size:13px; margin:0 0 12px; }
+    .tn-tbl { width:100%; border-collapse:collapse; margin-bottom:22px; }
+    .tn-tbl th { background:#34495e; color:#fff; font-weight:600; font-size:13px; padding:8px 10px; text-align:left; }
+    .tn-tbl td { border-bottom:1px solid #e3e6e8; padding:7px 10px; font-size:13px; }
+    .tn-c { text-align:center !important; }
+</style>
+<div class="page-card">
+    <h2 class="page-title" style="margin-top:0">Sinh viên dự kiến tốt nghiệp</h2>
+
+    <form method="get" action="@Url.Action("Index")" class="tn-bar">
+        <strong style="font-size:13px">Chương trình đào tạo:</strong>
+        <select name="maCTDT" class="form-control" style="width:340px" onchange="this.form.maKhoa.value='';this.form.submit()">
+            @foreach (var c in dsCTDT)
+            {
+                <option value="@c.MaCTDT" @(c.MaCTDT == maCTDT ? "selected" : "")>@c.MaCTDT - @c.TenCTDT</option>
+            }
+        </select>
+        <strong style="font-size:13px">Khóa:</strong>
+        <select name="maKhoa" class="form-control" style="width:160px" onchange="this.form.submit()">
+            <option value="">Tất cả khóa</option>
+            @foreach (var k in dsKhoa)
+            {
+                <option value="@k" @(k == maKhoa ? "selected" : "")>@k</option>
+            }
+        </select>
+        @if (Model != null)
+        {
+            <a class="btn btn-ducuong btn-sm" style="margin-left:auto"
+               href="@Url.Action("XuatExcel", new { maCTDT = maCTDT, maKhoa = maKhoa })">Xuất Excel</a>
+        }
+    </form>
+
+    <p class="tn-note">
+        Sinh viên được xếp vào danh sách khi <b>có điểm tất cả PLO</b> của chương trình và <b>mọi PLO đều đạt</b> (từ <b>4,0</b> trở lên, thang 10).
+        Cách tính điểm PLO giống trang "Kết quả PLO".
+    </p>
+
+    @if (loi != null)
+    {
+        <div class="alert alert-danger">@loi</div>
+    }
+    else if (Model == null)
+    {
+        <p class="text-muted">Chọn chương trình đào tạo để xem danh sách.</p>
+    }
+    else
+    {
+        var dsMaPLO = Model.Tables[0].AsEnumerable().Select(r => Convert.ToString(r["MaPLO"])).ToList();
+        var dsSV = PLOBaoCaoRepository.GhepCotTheoPLO(Model.Tables[1], dsMaPLO);
+        var tong = Model.Tables[2].Rows[0];
+
+        <p><b>Đủ điều kiện:</b> @tong["SoSVDuDieuKien"] / @tong["TongSVKhoa"] sinh viên</p>
+        if (Convert.ToInt32(tong["TongSVKhoa"]) == 0)
+        {
+            <p class="text-muted">Chương trình này chưa có khóa đào tạo hoặc sinh viên nào được gán, nên chưa có dữ liệu xét tốt nghiệp.</p>
+        }
+        else if (dsSV.Count == 0)
+        {
+            <p class="text-muted">Chưa có sinh viên nào đủ điều kiện.</p>
+        }
+        else
+        {
+            <table class="tn-tbl">
+                <thead>
+                    <tr>
+                        <th class="tn-c" style="width:50px">STT</th><th>MSSV</th><th>Họ tên</th><th>Lớp</th><th>Khóa</th>
+                        @foreach (var ma in dsMaPLO)
+                        {
+                            <th class="tn-c">@ma</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int stt = 0; }
+                    @foreach (var sv in dsSV)
+                    {
+                        stt++;
+                        <tr>
+                            <td class="tn-c">@stt</td><td>@sv.MaSV</td><td>@sv.HoTen</td><td>@sv.Lop</td><td>@(sv.MaKhoa ?? "—")</td>
+                            @foreach (var ma in dsMaPLO)
+                            {
+                                <td class="tn-c">@sv.Diem[ma].Value.ToString("0.00")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+</div>

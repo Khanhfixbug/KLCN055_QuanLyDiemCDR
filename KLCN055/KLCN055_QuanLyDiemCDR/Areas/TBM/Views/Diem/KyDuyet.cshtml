@@ -1,0 +1,250 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.LichSuKyDuyetDto>
+@{
+    ViewBag.Title = "Qui định điểm & ký duyệt";
+    var dsLop = ViewBag.DsLop as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.LopKyDuyetDto>;
+    int? lopChon = ViewBag.LopChon as int?;
+    int? tt = ViewBag.TrangThaiDiem as int?;
+    var dsDiem = ViewBag.DsDiem as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.DiemChiTietDto>;
+    var lopHienTai = dsLop != null && lopChon.HasValue
+        ? dsLop.FirstOrDefault(x => x.LopHocPhanId == lopChon.Value)
+        : null;
+
+    // 👇 2 HÀM HELPER MÔ TẢ TRẠNG THÁI (KIỂU INT)
+    Func<int?, string> moTaTT = t => t == 0 ? "Chưa chốt (GV đang nhập)"
+        : (t == 1 ? "GV đã chốt - Chờ CNHP tổng hợp"
+        : (t == 2 ? "CNHP đã gửi - Chờ TBM duyệt"
+        : (t == 3 ? "TBM đã duyệt - Chờ BCN công bố"
+        : (t == 4 ? "BCN đã công bố" : "Không xác định"))));
+
+    Func<int?, string> maTT = t => t == 0 ? "#95a5a6"
+        : (t == 1 ? "#f0ad4e"
+        : (t == 2 ? "#8e6fc1"
+        : (t == 3 ? "#337ab7"
+        : (t == 4 ? "#5cb85c" : "#d9534f"))));
+
+    // 👇 THỐNG KÊ BẢNG ĐIỂM
+    int tongSV = dsDiem != null ? dsDiem.Count : 0;
+    int svDat = 0, svDatCDR = 0;
+    decimal diemTB = 0;
+    if (dsDiem != null)
+    {
+        int demDiem = 0;
+        foreach (var d in dsDiem)
+        {
+            if (d.KetQua == "Đạt") { svDat++; }
+            if (d.KetQuaDatCDR == "Đạt") { svDatCDR++; }
+            if (d.DiemTongKet.HasValue) { diemTB += d.DiemTongKet.Value; demDiem++; }
+        }
+        if (demDiem > 0) { diemTB = Math.Round(diemTB / demDiem, 2); }
+    }
+}
+
+<div class="page-card">
+    <h2 class="page-title">Qui Định Điểm & Ký Duyệt</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @using (Html.BeginForm("KyDuyet", "Diem", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px" }))
+    {
+        <label style="font-weight:600;margin-right:6px">Chọn Lớp HP:</label>
+        <select name="lopHocPhanId" class="form-control" style="width:420px" onchange="this.form.submit()">
+            <option value="">-- Chọn lớp học phần --</option>
+            @if (dsLop != null)
+            {
+                foreach (var l in dsLop)
+                {
+                    if (l.LopHocPhanId == lopChon)
+                    {
+                        <option value="@l.LopHocPhanId" selected>@l.MaLopHP - @l.TenMonHoc</option>
+ }
+                    else
+                    {
+                        <option value="@l.LopHocPhanId">@l.MaLopHP - @l.TenMonHoc</option>
+}
+                }
+            }
+        </select>
+
+        if (tt.HasValue)
+        {
+            <span style="margin-left:14px;font-weight:700;color:@maTT(tt.Value)">Trạng thái: @moTaTT(tt.Value)</span>
+        }
+    }
+
+    @if (lopChon.HasValue)
+    {
+        <div class="panel-head" style="border-radius:4px;margin-top:15px">
+            📊 LUỒNG KÝ DUYỆT ĐIỂM: <b>@(lopHienTai != null ? lopHienTai.MaLopHP + " – " + lopHienTai.TenMonHoc : "—")</b>
+            <span style="float:right">
+                <span class="badge-role" style="background:@(tt >= 1 ? "#5cb85c" : "#ccc")">1. GV Chốt</span>
+                <span class="badge-role" style="background:@(tt >= 2 ? "#5cb85c" : "#ccc")">2. CNHP Tổng hợp</span>
+                <span class="badge-role" style="background:@(tt >= 3 ? "#5cb85c" : "#ccc")">3. TBM Duyệt</span>
+                <span class="badge-role" style="background:@(tt >= 4 ? "#5cb85c" : "#ccc")">4. BCN Công bố</span>
+            </span>
+        </div>
+        <div style="padding:15px 8px 5px">
+
+            @* ===== 🆕 BẢNG ĐIỂM CHI TIẾT – XEM TRƯỚC KHI KÝ ===== *@
+            <div class="panel-head" style="background:#eaf2f8;border-radius:4px">
+                📋 BẢNG ĐIỂM CHI TIẾT – XEM TRƯỚC KHI KÝ DUYỆT
+                @if (tongSV > 0)
+                {
+                    <span style="float:right;font-weight:normal">
+                        Tổng SV: <b>@tongSV</b> ·
+                        Đạt môn: <b style="color:#27ae60">@svDat</b> ·
+                        Không đạt: <b style="color:#c0392b">@(tongSV - svDat)</b> ·
+                        Đạt CDR: <b style="color:#3498db">@svDatCDR</b> ·
+                        Điểm TB lớp: <b>@diemTB</b> ·
+                        Tỷ lệ đạt: <b>@Math.Round((double)svDat / tongSV * 100, 1)%</b>
+                    </span>
+                }
+            </div>
+            <div class="table-responsive" style="max-height:380px;overflow-y:auto;border:1px solid #e1e8ed;border-radius:4px">
+                <table class="table table-cdr" style="margin-bottom:0">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width:50px">STT</th>
+                            <th style="width:100px">Mã SV</th>
+                            <th>Họ và tên</th>
+                            <th class="text-center" style="width:90px">Điểm QT</th>
+                            <th class="text-center" style="width:90px">Điểm CK</th>
+                            <th class="text-center" style="width:100px">Tổng kết</th>
+                            <th class="text-center" style="width:110px">GPA tích lũy</th>
+                            <th class="text-center" style="width:110px">Kết quả môn</th>
+                            <th class="text-center" style="width:110px">Đạt CDR</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (dsDiem == null || dsDiem.Count == 0)
+                        {
+                            <tr><td colspan="9" class="text-center text-muted">Chưa có dữ liệu điểm cho lớp này.</td></tr>
+                        }
+                        else
+                        {
+                            int stt = 1;
+                            foreach (var d in dsDiem)
+                            {
+                                <tr>
+                                    <td class="text-center">@stt</td>
+                                    <td><b>@d.MaSV</b></td>
+                                    <td>@d.HoLot @d.Ten</td>
+                                    <td class="text-center">@d.DiemQuaTrinh</td>
+                                    <td class="text-center">@d.DiemCuoiKy</td>
+                                    <td class="text-center"><b>@d.DiemTongKet</b></td>
+                                    <td class="text-center">
+                                        @(d.GPATichLuy.HasValue ? d.GPATichLuy.Value.ToString("0.00") : "—")
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge-role" style="background:@(d.KetQua == "Đạt" ? "#5cb85c" : "#d9534f")">@d.KetQua</span>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (!string.IsNullOrEmpty(d.KetQuaDatCDR))
+                                        {
+                                            <span class="badge-role" style="background:@(d.KetQuaDatCDR == "Đạt" ? "#3498db" : "#95a5a6")">@d.KetQuaDatCDR</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                                stt++;
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small" style="margin-top:8px;font-style:italic">
+                ⚠️ TBM cần xem kỹ toàn bộ bảng điểm ở trên trước khi thực hiện ký duyệt hoặc từ chối.
+            </p>
+
+            <h4 style="margin-top:25px">Lịch sử duyệt / từ chối</h4>
+            <table class="table table-cdr">
+                <thead><tr><th class="text-center">Bước</th><th>Hành động</th><th>Ghi chú</th><th>Ngày thực hiện</th><th>Người thực hiện</th></tr></thead>
+                <tbody>
+                    @if (Model == null || Model.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted">Chưa có lịch sử duyệt.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var s in Model)
+                        {
+                            <tr>
+                                <td class="text-center">@s.Buoc</td>
+                                <td>@s.HanhDong</td>
+                                <td>@s.GhiChu</td>
+                                <td>@(s.NgayThucHien.HasValue ? s.NgayThucHien.Value.ToString("dd/MM/yyyy HH:mm") : "")</td>
+                                <td>@s.HoTen</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+
+            <div class="panel-head" style="border-radius:4px">Thao tác TBM</div>
+            <div style="padding:10px 4px">
+                @if (tt == 2)
+                {
+                    using (Html.BeginForm("KyDuyetDiem", "Diem", new { area = "TBM" }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="LopHocPhanId" value="@lopChon" />
+                        <div class="form-group"><label>Ghi chú ký duyệt (tuỳ chọn)</label><input class="form-control" name="GhiChu" /></div>
+
+                        @* 🆕 CHECKBOX XÁC NHẬN ĐÃ XEM BẢNG ĐIỂM *@
+                        <label style="display:block;margin:12px 0;font-weight:600;color:#c0392b">
+                            <input type="checkbox" id="chkDaXemDiem" />
+                            Tôi đã xem kỹ bảng điểm chi tiết ở trên và chịu trách nhiệm với quyết định ký duyệt.
+                        </label>
+
+                        <button type="submit" id="btnKyDuyet" class="btn btn-them" disabled>✍️ KÝ DUYỆT (Bước 3)</button>
+                    }
+                    using (Html.BeginForm("TuChoiDiem", "Diem", new { area = "TBM" }, FormMethod.Post, new { style = "margin-top:8px" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="LopHocPhanId" value="@lopChon" />
+                        <div class="form-group"><label>Lý do từ chối *</label><input class="form-control" name="LyDo" required /></div>
+                        <button class="btn btn-xoa">⛔ TỪ CHỐI TRẢ LẠI GV</button>
+                    }
+                }
+                else if (tt == 3)
+                {
+                    <div class="alert alert-info" style="margin-bottom:0">Lớp đã được TBM duyệt, đang chờ BCN Khoa công bố điểm chính thức.</div>
+                }
+                else if (tt == 4)
+                {
+                    <div class="alert alert-success" style="margin-bottom:0">✅ Điểm đã được BCN Khoa công bố chính thức – không thể thao tác thêm.</div>
+                }
+                else if (tt == 1)
+                {
+                    <div class="text-muted">GV đã chốt điểm, đang chờ CNHP tổng hợp và gửi TBM. TBM chưa cần thao tác.</div>
+                }
+                else
+                {
+                    <div class="text-muted">Lớp chưa được GV chốt điểm. TBM chưa cần thao tác.</div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning" style="margin-top:15px">Vui lòng chọn một Lớp học phần ở trên để xem chi tiết luồng duyệt điểm.</div>
+    }
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            // 👇 BẬT/TẮT NÚT KÝ DUYỆT THEO CHECKBOX
+            function capNhatNutKy() {
+                var daXem = $('#chkDaXemDiem').is(':checked');
+                $('#btnKyDuyet').prop('disabled', !daXem);
+            }
+            capNhatNutKy();
+            $('#chkDaXemDiem').on('change', capNhatNutKy);
+        });
+    </script>
+}

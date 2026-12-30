@@ -1,0 +1,89 @@
+@using System.Data
+@using KLCN055_QuanLyDiemCDR.Helpers
+@model DataTable
+@{
+    ViewBag.Title = "Thi tập trung";
+    var ungVien = ViewBag.UngVien as DataTable;
+}
+<div class="container" style="margin-top:20px;">
+    <h3 style="margin-top:0;">Thi tập trung trắc nghiệm</h3>
+    <p class="text-muted">Mỗi học phần có tối đa một đợt thi trong một học kỳ. Điểm cuối kỳ của các lớp lấy từ đợt này, giảng viên không nhập tay.</p>
+
+    <div class="panel panel-success">
+        <div class="panel-heading"><h4 class="panel-title">Tải file điểm thi lên</h4></div>
+        <div class="panel-body">
+            <form method="post" action="@Url.Action("TaiFile")" enctype="multipart/form-data" class="form-inline">
+                @Html.AntiForgeryToken()
+                <label for="fileDiemThi" style="margin-right:8px;">File Excel (.xlsx)</label>
+                <input type="file" id="fileDiemThi" name="file" accept=".xlsx" required style="display:inline-block" />
+                <button type="submit" class="btn btn-success btn-sm">Tải lên</button>
+            </form>
+            <p class="help-block" style="margin-bottom:0;">
+                Hệ thống đọc <b>Mã học phần, Học kỳ, Năm học</b> ở đầu file để biết điểm thuộc học phần nào. Muốn dùng một file cho học phần khác:
+                sửa các ô đó, danh sách sinh viên (MSSV, Lớp học phần) và mã CLO ở dòng "CLO". Lần tải đầu tiên tự tạo đợt thi.
+            </p>
+        </div>
+    </div>
+
+    <div class="panel panel-primary">
+        <div class="panel-heading"><h4 class="panel-title">Học phần thi tập trung do bạn làm chủ nhiệm</h4></div>
+        <table class="table table-bordered" style="margin-bottom:0;">
+            <thead><tr><th>Học phần</th><th>Học kỳ</th><th class="text-center">Số lớp</th><th style="width:300px;">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (DataRow r in ungVien.Rows)
+                {
+                    <tr>
+                        <td>@r["MaHocPhan"] – @r["TenMonHoc"]</td>
+                        <td>HK@(r["HocKy"]) @r["NamHoc"]</td>
+                        <td class="text-center">@r["SoLop"]</td>
+                        <td>
+                            @if (r["DotThiId"] != DBNull.Value)
+                            {
+                                <a class="btn btn-default btn-sm" href="@Url.Action("ChiTiet", new { id = r["DotThiId"] })">Quản lý điểm thi</a>
+                            }
+                            else
+                            {
+                                <form method="post" action="@Url.Action("TaiLen")" enctype="multipart/form-data" class="form-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="HocPhanId" value="@r["HocPhanId"]" />
+                                    <input type="hidden" name="HocKyId" value="@r["HocKyId"]" />
+                                    <input type="file" name="file" accept=".xlsx" required aria-label="Chọn file Excel bảng điểm" style="width:170px;display:inline-block" />
+                                    <button type="submit" class="btn btn-primary btn-sm">Tải bảng điểm lên</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (ungVien.Rows.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-muted">Chưa có học phần thi tập trung trắc nghiệm. Chọn loại bài cuối kỳ "Thi tập trung" trong đề cương; có hiệu lực khi đề cương được BCN Khoa duyệt chính thức.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel panel-info">
+        <div class="panel-heading"><h4 class="panel-title">Các đợt thi</h4></div>
+        <table class="table table-bordered" style="margin-bottom:0;">
+            <thead><tr><th>Học phần</th><th>Học kỳ</th><th>Đợt</th><th>Trạng thái</th><th class="text-center">Lớp</th><th></th></tr></thead>
+            <tbody>
+                @foreach (DataRow r in Model.Rows)
+                {
+                    int tt = Convert.ToInt32(r["TrangThai"]);
+                    <tr>
+                        <td>@r["MaHocPhan"] – @r["TenMonHoc"]</td>
+                        <td>HK@(r["HocKy"]) @r["NamHoc"]</td>
+                        <td>@r["TenDot"]</td>
+                        <td><span class="label label-@DotThiHelper.MauTrangThai(tt)">@DotThiHelper.TenTrangThai(tt)</span></td>
+                        <td class="text-center">@r["SoLop"]</td>
+                        <td><a class="btn btn-default btn-sm" href="@Url.Action("ChiTiet", new { id = r["DotThiId"] })">Chi tiết</a></td>
+                    </tr>
+                }
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted">Chưa có đợt thi nào.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

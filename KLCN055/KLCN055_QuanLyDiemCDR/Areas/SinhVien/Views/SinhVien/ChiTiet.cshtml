@@ -1,0 +1,67 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.SinhVien.Data.ChiTietCDRViewModel>
+@{
+    ViewBag.Title = "Kết quả CDR - " + ViewBag.MaLopHP;
+    Layout = "~/Areas/SinhVien/Views/Shared/_LayoutSV.cshtml";
+}
+
+<h3 class="text-primary">
+    Đánh giá chuẩn đầu ra: @ViewBag.TenMonHoc <small>(@ViewBag.MaLopHP)</small>
+</h3>
+
+<p class="text-muted" style="font-size:13px;">
+    Ngưỡng đạt được thiết lập <b>riêng cho từng CLO</b> (cột <b>Ngưỡng đạt</b>):
+    điểm TB thang 10 phải ≥ ngưỡng quy đổi (<i>ngưỡng % ÷ 10</i>) thì CLO mới được công nhận <b>ĐẠT</b>.
+</p>
+
+<table class="table table-bordered table-hover">
+    <thead class="bg-info">
+        <tr>
+            <th>Mã CLO</th>
+            <th>Mô tả chuẩn đầu ra</th>
+            <th>PLO liên quan</th>
+            <th class="text-center">Điểm TB (thang 10)</th>
+            <th class="text-center">Ngưỡng đạt</th>
+            <th class="text-center">Kết quả</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var c in Model)
+        {
+            /* ✅ Ngưỡng hệ 10 tính ngay trong view từ ngưỡng % thật của CLO */
+            var nguongHe10 = c.NguongDatPhanTram / 10m;
+
+            <tr class="@(c.KetQua == "KHÔNG ĐẠT" ? "danger" : "")">
+                <td><strong>@c.MaCLO</strong></td>
+                <td>@c.MoTaCLO</td>
+                <td>@c.DanhSachPLO</td>
+                <td class="text-center">
+                    <strong>@(c.DiemTrungBinhCLO?.ToString("0.##") ?? "—")</strong>
+                </td>
+                <td class="text-center">
+                    @c.NguongDatPhanTram%
+                    <span class="text-muted">(≥ @nguongHe10.ToString("0.#"))</span>
+                </td>
+                <td class="text-center">
+                    @if (c.KetQua == "ĐẠT")
+                    {
+                        <span class="label label-success">ĐẠT</span>
+                    }
+                    else if (c.KetQua == "KHÔNG ĐẠT")
+                    {
+                        <span class="label label-danger">KHÔNG ĐẠT</span>
+                    }
+                    else
+                    {
+                        <span class="label label-default">@c.KetQua</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p>
+    <a href="@Url.Action("Index", "SinhVien", new { area = "SinhVien" })" class="btn btn-default">
+        ← Quay lại danh sách
+    </a>
+</p>

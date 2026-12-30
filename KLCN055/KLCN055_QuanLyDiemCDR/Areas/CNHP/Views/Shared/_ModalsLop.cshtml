@@ -1,0 +1,86 @@
+﻿<div class="modal fade" id="modalLop" tabindex="-1">
+    <div class="modal-dialog modal-wide">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">Lớp học phần</h4>
+            </div>
+            <div class="modal-body" id="modalLopBody"><i>Đang tải...</i></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalLichSu" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">Lịch sử duyệt</h4>
+            </div>
+            <div class="modal-body" id="modalLichSuBody"><i>Đang tải...</i></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function moDanhSachLop(hocPhanId) {
+        window._hpHienTai = hocPhanId;
+        $('#modalLopBody').html('<i>Đang tải...</i>');
+        $('#modalLop').modal('show');
+        cnhp.get('@Url.Action("LopHocPhan", "HocPhan", new { area = "CNHP" })', { hocPhanId: hocPhanId })
+            .done(function (r) {
+                if (!r.success) { $('#modalLopBody').html('<div class="alert alert-danger">' + r.message + '</div>'); return; }
+                var rows = (r.data || []).map(function (l) {
+                    var btns = '';
+                    if (l.TrangThaiCauTruc === 'Draft')
+                        btns += '<button class="btn btn-xs btn-success btn-margin" onclick="hanhDongLop(\'clone\',' + l.LopHocPhanId + ')">Clone template</button>'
+                              + '<button class="btn btn-xs btn-warning btn-margin" onclick="hanhDongLop(\'khoa\',' + l.LopHocPhanId + ')">Khóa cấu trúc</button>';
+                    if (l.TrangThaiCauTruc === 'Locked')
+                        btns += '<button class="btn btn-xs btn-primary btn-margin" onclick="hanhDongLop(\'gui\',' + l.LopHocPhanId + ')">Gửi TBM duyệt</button>';
+                    if (l.TrangThaiCauTruc === 'TuChoi')
+                        btns += '<button class="btn btn-xs btn-info btn-margin" onclick="hanhDongLop(\'molai\',' + l.LopHocPhanId + ')">Mở lại sửa</button>';
+                    btns += '<button class="btn btn-xs btn-default" onclick="xemLichSuCauTruc(' + l.LopHocPhanId + ')">Lịch sử</button>';
+                    return '<tr><td>' + l.MaLopHP + '</td><td>' + l.HocKyNamHoc + '</td><td>' + (l.Phong || '') + '</td><td>' + l.SiSo +
+                           '</td><td>' + l.TenGiangVien + '</td><td>' + (l.TenChuNhiem || '—') + '</td><td>' + cnhp.badge(l.TrangThaiCauTruc) + '</td><td>' + btns + '</td></tr>';
+                }).join('');
+                $('#modalLopBody').html(
+                    '<table class="table table-bordered"><thead><tr><th>Lớp</th><th>Học kỳ</th><th>Phòng</th><th>Sĩ số</th><th>GV dạy</th><th>CNHP</th><th>Cấu trúc</th><th>Thao tác</th></tr></thead><tbody>' +
+                    (rows || '<tr><td colspan="8">Chưa có lớp học phần.</td></tr>') + '</tbody></table>');
+            })
+            .fail(function (xhr) { cnhp.baoLoi(xhr); $('#modalLop').modal('hide'); });
+    }
+
+    function hanhDongLop(act, lopId) {
+        var urls = {
+            clone: '@Url.Action("CloneTemplate", "HocPhan", new { area = "CNHP" })',
+            khoa:  '@Url.Action("KhoaCauTruc",  "HocPhan", new { area = "CNHP" })',
+            gui:   '@Url.Action("GuiDuyet",    "HocPhan", new { area = "CNHP" })',
+            molai: '@Url.Action("MoLaiChinhSua","HocPhan", new { area = "CNHP" })'
+        };
+        var data = { lopHocPhanId: lopId };
+        if (act === 'khoa' && !confirm('Khóa cấu trúc điểm của lớp này?')) return;
+        if (act === 'gui') {
+            var gc = prompt('Ghi chú gửi TBM (có thể bỏ trống):');
+            if (gc === null) return;
+            data.ghiChu = gc;
+        }
+        cnhp.post(urls[act], data)
+            .done(function (r) { alert(r.message); if (r.success && window._hpHienTai) moDanhSachLop(window._hpHienTai); })
+            .fail(cnhp.baoLoi);
+    }
+
+    function xemLichSuCauTruc(lopId) {
+        $('#modalLichSuBody').html('<i>Đang tải...</i>');
+        $('#modalLichSu').modal('show');
+        cnhp.get('@Url.Action("LichSuDuyet", "HocPhan", new { area = "CNHP" })', { lopHocPhanId: lopId })
+            .done(function (r) {
+                var rows = (r.data || []).map(function (s) {
+                    return '<tr><td>' + s.HanhDong + '</td><td>' + s.TenNguoi + '</td><td>' + (s.GhiChu || '') + '</td><td>' + cnhp.fmtDate(s.NgayThucHien) + '</td></tr>';
+                }).join('');
+                $('#modalLichSuBody').html(
+                    '<table class="table table-bordered"><thead><tr><th>Hành động</th><th>Người</th><th>Ghi chú</th><th>Thời gian</th></tr></thead><tbody>' +
+                    (rows || '<tr><td colspan="4">Chưa có lịch sử.</td></tr>') + '</tbody></table>');
+            })
+            .fail(cnhp.baoLoi);
+    }
+</script>

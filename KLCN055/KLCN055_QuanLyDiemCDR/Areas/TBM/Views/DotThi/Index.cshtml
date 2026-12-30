@@ -1,0 +1,88 @@
+﻿@using System.Data
+@using KLCN055_QuanLyDiemCDR.Helpers
+@model DataTable
+@{
+    ViewBag.Title = "Duyệt điểm thi tập trung";
+    var hinhThuc = ViewBag.HinhThuc as DataTable;
+}
+<style>
+    .dt-pill { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; color: #fff; white-space: nowrap; }
+    .dt-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .dt-inline select { min-width: 280px; }
+    .dt-setup { margin-top: 24px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 0 16px; background: #fafafa; }
+    .dt-setup > summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+    .dt-setup > summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .dt-scroll { max-height: 420px; overflow-y: auto; margin-bottom: 12px; }
+</style>
+<div class="page-card">
+    <h2 class="page-title">Duyệt điểm thi tập trung</h2>
+    @if (TempData["ThongBao"] != null) { <div class="alert alert-success">@TempData["ThongBao"]</div> }
+    @if (TempData["Loi"] != null) { <div class="alert alert-danger">@TempData["Loi"]</div> }
+    <p class="text-muted">Các đợt thi tập trung CNHP đã gửi. Duyệt xong sẽ chuyển BCN Khoa công bố.</p>
+
+    <table class="table table-cdr table-hover">
+        <thead><tr><th>Học phần</th><th>Học kỳ</th><th>Đợt</th><th>Trạng thái</th><th class="text-center">Lớp</th><th class="text-center">Sinh viên</th><th></th></tr></thead>
+        <tbody>
+            @foreach (DataRow r in Model.Rows)
+            {
+                int tt = Convert.ToInt32(r["TrangThai"]);
+                <tr>
+                    <td>@r["MaHocPhan"] – @r["TenMonHoc"]</td>
+                    <td>HK@(r["HocKy"]) @r["NamHoc"]</td>
+                    <td>@r["TenDot"]</td>
+                    <td>
+                        <span class="dt-pill" style="background:@(tt == 2 ? "#b45309" : tt == 4 ? "#15803d" : "#1d4ed8")">@DotThiHelper.TenTrangThai(tt)</span>
+                    </td>
+                    <td class="text-center">@r["SoLop"]</td>
+                    <td class="text-center">@r["SoSV"]</td>
+                    <td><a class="btn btn-primary btn-xs" href="@Url.Action("ChiTiet", new { id = r["DotThiId"] })">@(tt == 2 ? "Xem và xử lý" : "Xem")</a></td>
+                </tr>
+            }
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted">Chưa có đợt thi nào được gửi lên.</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (hinhThuc != null)
+    {
+        <details class="dt-setup">
+            <summary>Hình thức thi cuối kỳ của học phần (@hinhThuc.Rows.Count học phần)</summary>
+            <p class="text-muted">CNHP chọn hình thức thi trong đề cương (loại bài cuối kỳ "Thi tập trung"). Hình thức có hiệu lực khi đề cương được BCN Khoa duyệt chính thức; TBM xem và duyệt ở bước duyệt đề cương. Chỉ học phần thi tập trung trắc nghiệm mới được CNHP tải file điểm thi và bị khóa nhập tay điểm cuối kỳ.</p>
+            <p><input type="search" id="dtLoc" class="form-control" style="max-width:360px" placeholder="Tìm theo mã hoặc tên học phần…" aria-label="Tìm học phần" /></p>
+            <div class="dt-scroll">
+                <table class="table table-cdr" id="dtBang">
+                    <thead><tr><th>Học phần</th><th>Hình thức thi cuối kỳ</th></tr></thead>
+                    <tbody>
+                        @foreach (DataRow h in hinhThuc.Rows)
+                        {
+                            <tr>
+                                <td>@h["MaHocPhan"] – @h["TenMonHoc"]</td>
+                                <td>
+                                    @(h["HinhThucThiCuoiKy"].ToString() == "TracNghiem" ? "Thi tập trung trắc nghiệm" : "Thi tại lớp (giảng viên nhập điểm)")
+                                    @if (Convert.ToInt32(h["SoDotThi"]) > 0) { <span class="text-muted">· đã có @h["SoDotThi"] đợt thi</span> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</div>
+@section scripts {
+<script>
+    // Lọc nhanh danh sách học phần theo mã/tên
+    (function () {
+        var o = document.getElementById('dtLoc'), b = document.getElementById('dtBang');
+        if (!o || !b) return;
+        o.addEventListener('input', function () {
+            var k = o.value.trim().toLowerCase();
+            b.querySelectorAll('tbody tr').forEach(function (tr) {
+                tr.style.display = tr.cells[0].textContent.toLowerCase().indexOf(k) >= 0 ? '' : 'none';
+            });
+        });
+    })();
+</script>
+}

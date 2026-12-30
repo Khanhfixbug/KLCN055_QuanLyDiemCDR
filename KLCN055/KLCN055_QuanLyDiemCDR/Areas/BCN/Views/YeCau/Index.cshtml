@@ -1,0 +1,76 @@
+﻿@model List<YeCauDto>
+@{
+    ViewBag.Title = "Duyệt yêu cầu sửa học phần";
+    bool chiCho = ViewBag.ChiChoDuyet;
+}
+
+<div class="page-card">
+    <h2 class="page-title">Yêu cầu sửa học phần từ TBM</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+    <p>
+        <a href="@Url.Action("Index", new { area = "BCN", chiChoDuyet = true })" class="btn @(chiCho ? "btn-ducuong" : "btn-default")">Chờ duyệt</a>
+        <a href="@Url.Action("Index", new { area = "BCN", chiChoDuyet = false })" class="btn @(!chiCho ? "btn-ducuong" : "btn-default")">Tất cả</a>
+    </p>
+    <div class="table-responsive">
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead>
+                <tr><th>#</th><th>Môn</th><th>Bộ môn</th><th>TBM gửi</th><th>Nội dung đề xuất</th><th>Trạng thái</th><th style="width:300px">Xử lý</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted">Không có yêu cầu nào.</td></tr>
+                }
+                @foreach (var y in Model)
+                {
+                    <tr>
+                        <td>@y.YeCauId<br /><a href="@Url.Action("ChiTiet", new { area = "BCN", id = y.YeCauId })" class="btn btn-default btn-xs" style="margin-top:4px">Chi tiết</a></td>
+                        <td><b>@y.MaHocPhan</b><br /><small>@y.TenMonHoc</small></td>
+                        <td>@y.TenBoMon</td>
+                        <td>@y.NguoiYeCau<br /><small>@y.NgayTao</small></td>
+                        <td>
+                            <i>@y.MoTaYeCau</i>
+                            <pre style="max-height:110px;overflow:auto;font-size:11px;margin-top:5px">@y.JsonDeXuat @y.JsonMaTranPLO</pre>
+                        </td>
+                        <td>
+                            @if (y.TrangThai == "ChoPheDuyet")
+                            {<span class="badge-role" style="background:#f0ad4e">Chờ duyệt</span> }
+                            else if (y.TrangThai == "DaDuyet")
+                            { <span class="badge-role" style="background:#5cb85c">Đã duyệt</span> }
+                            else
+                            { <span class="badge-role" style="background:#d9534f">Từ chối</span>}
+                        </td>
+                        <td>
+                            @if (y.TrangThai == "ChoPheDuyet")
+                            {
+                                using (Html.BeginForm("PheDuyet", "YeCau", new { area = "BCN" }, FormMethod.Post, new { style = "margin-bottom:4px" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="YeCauId" value="@y.YeCauId" />
+                                    <input type="hidden" name="chiChoDuyet" value="@chiCho" />
+                                    <input class="form-control" style="height:32px;margin-bottom:4px" name="GhiChu" placeholder="Ghi chú (tuỳ chọn)" />
+                                    <button class="btn btn-them btn-sm">✔ Duyệt</button>
+                                }
+                                using (Html.BeginForm("TuChoi", "YeCau", new { area = "BCN" }, FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="YeCauId" value="@y.YeCauId" />
+                                    <input type="hidden" name="chiChoDuyet" value="@chiCho" />
+                                    <input class="form-control" style="height:32px;margin-bottom:4px" name="LyDo" placeholder="Lý do từ chối *" required />
+                                    <button class="btn btn-xoa btn-sm">⛔ Từ chối</button>
+                                }
+                            }
+                            else
+                            {
+                                <small>@y.NguoiXuLy – @y.NgayXuLy<br /><i>@y.LyDoTuChoi</i></small>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,110 @@
+﻿@model KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.YeCauDto
+@{
+    ViewBag.Title = "Chi tiết yêu cầu sửa học phần";
+    var soSanh = ViewBag.SoSanh as List<string[]> ?? new List<string[]>();
+    var maTran = ViewBag.MaTran as List<string[]> ?? new List<string[]>();
+    bool coDeXuat = ViewBag.CoDeXuat == true;
+    bool coMaTranMoi = ViewBag.CoMaTranMoi == true;
+    bool choDuyet = Model.TrangThai == "ChoPheDuyet" || Model.TrangThai == "ChoDuyet";
+    string nhanTT = choDuyet ? "Chờ duyệt" : (Model.TrangThai == "DaDuyet" ? "Đã duyệt" : "Từ chối");
+    string mauTT = choDuyet ? "#b26a00" : (Model.TrangThai == "DaDuyet" ? "#2e7d32" : "#c62828");
+}
+<style>
+    .yc-doi td { background: #fff8e1; }
+    .yc-doi td.yc-moi { font-weight: 600; color: #8a4b00; }
+    .yc-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 24px; margin-bottom: 16px; }
+    .yc-meta div span { display: block; font-size: 12px; color: #666; }
+</style>
+
+<div class="page-card">
+    <a href="@Url.Action("Index", new { area = "BCN" })" class="btn btn-default btn-sm" style="margin-bottom:12px">
+        <i class="fa fa-arrow-left"></i> Quay lại danh sách
+    </a>
+    <h2 class="page-title">Yêu cầu sửa học phần @Model.MaHocPhan - @Model.TenMonHoc</h2>
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    <div class="yc-meta">
+        <div><span>CTĐT</span>@ViewBag.MaCTDT</div>
+        <div><span>Bộ môn</span>@Model.TenBoMon</div>
+        <div><span>TBM gửi</span>@Model.NguoiYeCau @(Model.NgayTao.HasValue ? "(" + Model.NgayTao.Value.ToString("dd/MM/yyyy HH:mm") + ")" : "")</div>
+        <div><span>Trạng thái</span><b style="color:@mauTT">@nhanTT</b>
+            @if (!string.IsNullOrEmpty(Model.NguoiXuLy)) { <small class="text-muted">bởi @Model.NguoiXuLy @(Model.NgayXuLy.HasValue ? Model.NgayXuLy.Value.ToString("dd/MM/yyyy") : "")</small> }
+        </div>
+    </div>
+    <p><b>Mô tả yêu cầu:</b> @(string.IsNullOrWhiteSpace(Model.MoTaYeCau) ? "(không có)" : Model.MoTaYeCau)</p>
+    @if (Model.TrangThai == "TuChoi" && !string.IsNullOrEmpty(Model.LyDoTuChoi))
+    {<p><b>Lý do từ chối:</b> @Model.LyDoTuChoi</p>}
+
+    <h4 style="margin-top:20px">Thông tin học phần</h4>
+    @if (!coDeXuat)
+    {
+        <p class="text-muted">Yêu cầu này không đổi thông tin học phần.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-cdr" style="margin-bottom:0">
+                <thead><tr><th style="width:200px">Trường</th><th>Hiện tại</th><th>Đề xuất</th></tr></thead>
+                <tbody>
+                    @foreach (var d in soSanh)
+                    {
+                        bool doi = d[2] != null && d[2] != d[1];
+                        <tr class="@(doi ? "yc-doi" : "")">
+                            <td>@d[0]</td>
+                            <td>@d[1]</td>
+                            <td class="@(doi ? "yc-moi" : "text-muted")">@(d[2] == null ? "(giữ nguyên)" : d[2])@(doi ? " (thay đổi)" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h4 style="margin-top:20px">Ma trận học phần - PLO</h4>
+    @if (!coMaTranMoi)
+    {
+        <p class="text-muted">Yêu cầu này không đổi ma trận PLO.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-cdr" style="margin-bottom:0">
+                <thead><tr><th style="width:120px">PLO</th><th class="text-center">Hiện tại</th><th class="text-center">Đề xuất</th></tr></thead>
+                <tbody>
+                    @foreach (var m in maTran)
+                    {
+                        bool doi = m[1] != m[2];
+                        <tr class="@(doi ? "yc-doi" : "")">
+                            <td><b>@m[0]</b></td>
+                            <td class="text-center">@(m[1] == "" ? "-" : m[1])</td>
+                            <td class="text-center @(doi ? "yc-moi" : "")">@(m[2] == "" ? "-" : m[2])@(doi ? " (thay đổi)" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (choDuyet)
+    {
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;align-items:flex-start">
+            @using (Html.BeginForm("PheDuyet", "YeCau", new { area = "BCN" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="YeCauId" value="@Model.YeCauId" />
+                <input type="hidden" name="chiChoDuyet" value="True" />
+                <button class="btn btn-them"><i class="fa fa-check"></i> Duyệt và áp dụng</button>
+            }
+            @using (Html.BeginForm("TuChoi", "YeCau", new { area = "BCN" }, FormMethod.Post, new { style = "display:flex;gap:8px;flex:1;min-width:260px" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="YeCauId" value="@Model.YeCauId" />
+                <input type="hidden" name="chiChoDuyet" value="True" />
+                <label for="LyDoCT" class="sr-only">Lý do từ chối</label>
+                <input id="LyDoCT" class="form-control" name="LyDo" placeholder="Lý do từ chối *" required />
+                <button class="btn btn-xoa"><i class="fa fa-times"></i> Từ chối</button>
+            }
+        </div>
+    }
+</div>

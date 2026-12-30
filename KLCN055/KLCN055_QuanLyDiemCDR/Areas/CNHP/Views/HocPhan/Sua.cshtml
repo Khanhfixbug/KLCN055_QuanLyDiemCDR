@@ -1,0 +1,160 @@
+﻿@using KLCN055_QuanLyDiemCDR.Areas.CNHP.Data.DTOs
+@model HocPhanDTO
+@{
+    ViewBag.Title = "Sửa học phần";
+    Layout = "~/Areas/CNHP/Views/Shared/_Layout_CNHP.cshtml";
+}
+
+<div class="page-header" style="margin-top:0; padding-bottom:10px; border-bottom:1px solid #eee;">
+    <h3 style="margin:0;">
+        <i class="glyphicon glyphicon-edit"></i> Sửa thông tin học phần
+        <small class="text-muted">Mã: @Model.MaHocPhan</small>
+    </h3>
+</div>
+
+<div class="panel panel-default" style="max-width:800px; margin-top:20px;">
+    <div class="panel-heading">
+        <h4 class="panel-title">Thông tin cơ bản</h4>
+    </div>
+    <div class="panel-body">
+        @using (Html.BeginForm("Sua", "HocPhan", new { area = "CNHP" }, FormMethod.Post,
+               new { @class = "form-horizontal", role = "form" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true, "", new { @class = "alert alert-danger", style = "display:none;" })
+            @Html.HiddenFor(m => m.HocPhanId)
+
+            <div class="form-group">
+                <label class="col-sm-3 control-label">Mã học phần</label>
+                <div class="col-sm-9">
+                    <p class="form-control-static">
+                        <strong>@Model.MaHocPhan</strong>
+                        <span class="label label-info">Không đổi</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.TenMonHoc, "Tên môn học", new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-9">
+                    @Html.TextBoxFor(m => m.TenMonHoc, new
+                    {
+                        @class = "form-control",
+                        required = "required",
+                        placeholder = "Nhập tên môn học..."
+                    })
+                    @Html.ValidationMessageFor(m => m.TenMonHoc, "", new { @class = "text-danger" })
+                </div>
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.MaTuQuan, "Mã tự quản", new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-4">
+                    @Html.TextBoxFor(m => m.MaTuQuan, new
+                    {
+                        @class = "form-control",
+                        placeholder = "VD: IT101"
+                    })
+                    @Html.ValidationMessageFor(m => m.MaTuQuan, "", new { @class = "text-danger" })
+                </div>
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.KhoiKienThuc, "Khối kiến thức", new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-5">
+                    @Html.TextBoxFor(m => m.KhoiKienThuc, new
+                    {
+                        @class = "form-control",
+                        placeholder = "VD: Cơ sở ngành, Chuyên ngành..."
+                    })
+                    @Html.ValidationMessageFor(m => m.KhoiKienThuc, "", new { @class = "text-danger" })
+                </div>
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.SoTinChi, "Số tín chỉ", new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-3">
+                    @Html.TextBoxFor(m => m.SoTinChi, new
+                    {
+                        @class = "form-control",
+                        type = "number",
+                        min = "1",
+                        max = "10",
+                        required = "required"
+                    })
+                    @Html.ValidationMessageFor(m => m.SoTinChi, "", new { @class = "text-danger" })
+                    <span class="help-block" style="font-size:11px;">Từ 1 đến 10 tín chỉ</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.LoaiHP, "Loại học phần", new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-4">
+                    @Html.DropDownListFor(m => m.LoaiHP,
+                        new SelectList(new[] {
+                            new { Value = "Bắt buộc", Text = "Bắt buộc" },
+                            new { Value = "Tự chọn", Text = "Tự chọn" }
+                        }, "Value", "Text"),
+                        new { @class = "form-control" })
+                    @Html.ValidationMessageFor(m => m.LoaiHP, "", new { @class = "text-danger" })
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="col-sm-offset-3 col-sm-9">
+                    <div class="checkbox">
+                        <label>
+                            @Html.CheckBoxFor(m => m.LaHocPhanCotLoi)
+                            <strong>Học phần cốt lõi</strong>
+                            <span class="text-muted">(thuộc chương trình đào tạo chính)</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.ThuTu, "Thứ tự hiển thị", new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-3">
+                    @Html.TextBoxFor(m => m.ThuTu, new
+                    {
+                        @class = "form-control",
+                        type = "number",
+                        min = "0"
+                    })
+                    @Html.ValidationMessageFor(m => m.ThuTu, "", new { @class = "text-danger" })
+                </div>
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.KhoaQuanLyMonHocId, "Khoa quản lý", new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-3">
+                    @Html.TextBoxFor(m => m.KhoaQuanLyMonHocId, new
+                    {
+                        @class = "form-control",
+                        type = "number",
+                        placeholder = "ID khoa"
+                    })
+                    @Html.ValidationMessageFor(m => m.KhoaQuanLyMonHocId, "", new { @class = "text-danger" })
+                    <span class="help-block" style="font-size:11px;">Nhập ID khoa (tra bảng Khoa)</span>
+                </div>
+            </div>
+
+            <hr style="margin:25px 0;" />
+
+            <div class="form-group">
+                <div class="col-sm-offset-3 col-sm-9">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="glyphicon glyphicon-floppy-disk"></i> Lưu thay đổi
+                    </button>
+                    @Html.ActionLink("Hủy bỏ", "Index", new { area = "CNHP" },
+                        new { @class = "btn btn-default", style = "margin-left:10px;" })
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script src="~/Scripts/jquery.validate.min.js"></script>
+    <script src="~/Scripts/jquery.validate.unobtrusive.min.js"></script>
+}

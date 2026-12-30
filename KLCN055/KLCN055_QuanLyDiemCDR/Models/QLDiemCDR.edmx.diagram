@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="094b595ad7e24e05b8477aac96e3dfce" Name="Diagram1">
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.BaiKiemTra" Width="1.5" PointX="15" PointY="60.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.BaiKiemTra_Mau" Width="1.5" PointX="15" PointY="64.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.BoMon" Width="1.5" PointX="3" PointY="47.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.ChucNang" Width="1.5" PointX="3.5" PointY="54.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.ChuongTrinhDaoTao" Width="1.5" PointX="3" PointY="50.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.CLO" Width="1.5" PointX="12.75" PointY="48.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DanhMucHocKy" Width="1.5" PointX="10.5" PointY="40.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DanhMucMucDoNangLuc" Width="1.5" PointX="10.5" PointY="55.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeCuong_Chuong" Width="1.5" PointX="21" PointY="44.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeCuong_GiangVien" Width="1.5" PointX="7.5" PointY="44.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeCuong_MucTieu" Width="1.5" PointX="21" PointY="47.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeCuong_PhuongPhap" Width="1.5" PointX="21" PointY="51.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeCuong_Rubric" Width="1.5" PointX="24" PointY="48.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeCuong_TaiLieu" Width="1.5" PointX="21" PointY="58.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeCuongHocPhan" Width="1.5" PointX="18.75" PointY="46.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DeXuatThayDoiHocPhan" Width="1.5" PointX="15.75" PointY="48.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DiemGPA" Width="1.5" PointX="15" PointY="43.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.DiemThanhPhan" Width="1.5" PointX="23.25" PointY="41.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.GiangVien" Width="1.5" PointX="5.25" PointY="47.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.HocPhan" Width="1.5" PointX="10.5" PointY="47.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.KetQuaCDRHocPhan" Width="1.5" PointX="15" PointY="40.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.KetQuaCLO" Width="1.5" PointX="23.25" PointY="44.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.Khoa" Width="1.5" PointX="0.75" PointY="49.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.KhoaDaoTao" Width="1.5" PointX="5.25" PointY="51.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.LichSuDuyetCauTruc" Width="1.5" PointX="18" PointY="43.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.LichSuDuyetDeCuong" Width="1.5" PointX="24" PointY="53.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.LichSuDuyetDiem" Width="1.5" PointX="21" PointY="40" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.LopHocPhan" Width="1.5" PointX="12.75" PointY="41.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.MaTran_HocPhan_PLO" Width="1.5" PointX="20.25" PointY="55.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.NguoiDung" Width="1.5" PointX="8" PointY="48" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.NhomDanhGia" Width="1.5" PointX="12.75" PointY="83" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.PhanCongGiangDay" Width="1.5" PointX="10.5" PointY="43.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.PLO" Width="1.5" PointX="15" PointY="53.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.Rubric_MucDo" Width="1.5" PointX="26.25" PointY="49.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.SinhVien" Width="1.5" PointX="18" PointY="38.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.ThongBaoNhacNho" Width="1.5" PointX="26" PointY="44" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.TieuChiChamDiem" Width="1.5" PointX="17.25" PointY="55.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.TieuChiChamDiem_Mau" Width="1.5" PointX="17.25" PointY="60" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.VaiTro" Width="1.5" PointX="5.75" PointY="54.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.YeCauPheDuyetHocPhan" Width="1.5" PointX="12.75" PointY="53.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_BangDiemGPA_LopHP" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_DiemCLO_SinhVien" Width="1.5" PointX="2.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_DiemMonHoc_SinhVien" Width="1.5" PointX="4.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_DiemTheoNhom_SinhVien" Width="1.5" PointX="2.75" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_TB_CLO_SinhVien" Width="1.5" PointX="4.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_ThongKeCDR_TheoKhoa" Width="1.5" PointX="6.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_ThongKeCLO_LopHP" Width="1.5" PointX="6.75" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_ThongKeDauRot_LopHP" Width="1.5" PointX="8.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.v_TinhDiemTongKet_LopHP" Width="1.5" PointX="0.75" PointY="8.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_BangDiemNhap_LopHP" Width="1.5" PointX="2.75" PointY="8.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_BCN_ChiTietCTDT" Width="1.5" PointX="8.75" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_CauTrucDiem_TheoHocPhan" Width="1.5" PointX="4.75" PointY="8.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_DanhSachCNHP_HocPhan" Width="1.5" PointX="6.75" PointY="8.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_DanhSachCTDT" Width="1.5" PointX="8.75" PointY="8.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_DanhSachDeCuong" Width="1.5" PointX="10.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_DanhSachDeXuatThayDoi" Width="1.5" PointX="10.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_GiangVien_TheoBoMon" Width="1.5" PointX="10.75" PointY="11.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_GiaoVu_KiemTraPhanCong" Width="1.5" PointX="12.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_HocPhan_CuaGiangVien" Width="1.5" PointX="12.75" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_LopHP_ToiPhuTrach" Width="1.5" PointX="6.75" PointY="12.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_MaTranCTDT" Width="1.5" PointX="12.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_NhomDanhGia_TheoHocPhan" Width="1.5" PointX="0.75" PointY="13.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_SoCotDiem_MonHoc" Width="1.5" PointX="2.75" PointY="13.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_TBM_CauTrucChoDuyet" Width="1.5" PointX="14.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_TBM_HocPhanDuocPhanCong" Width="1.5" PointX="14.75" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QLDiemCDR_KLCN055Model.vw_YeuCauPheDuyetHocPhan" Width="1.5" PointX="14.75" PointY="7.75" IsExpanded="true" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__BaiKiemTr__LopHo__4E53A1AA" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__BaiKiemTr__NhomD__4F47C5E3" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__TieuChiCh__BaiKi__531856C7" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__BaiKiemTr__HocPh__44CA3770" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__BaiKiemTr__Nguoi__46B27FE2" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__BaiKiemTr__NhomD__45BE5BA9" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__TieuChiCh__BaiKi__4A8310C6" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__BoMon__KhoaId__571DF1D5" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__GiangVien__BoMon__6E01572D" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__HocPhan__BoMonId__628FA481" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__ChuongTri__KhoaQ__4F7CD00D" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__HocPhan__CTDTId__6754599E" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__KhoaDaoTa__CTDTI__534D60F1" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__PLO__CTDTId__5AEE82B9" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__CLO__HocPhanId__1BC821DD" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__CLO__MucDoNangLu__1CBC4616" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__CLO__MucDoNangLu__1DB06A4F" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__CLO__MucTieuId__1EA48E88" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__KetQuaCLO__CLOId__65370702" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__TieuChiCh__CLOId__4B7734FF" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__TieuChiCh__CLOId__540C7B00" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuongHo__ApDun__7E37BEF6" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LopHocPha__HocKy__2A164134" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_R__MucDo__0D7A0286" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_R__MucDo__0E6E26BF" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__PLO__MucDoNangLu__5CD6CB2B" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__PLO__MucDoNangLu__5DCAEF64" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_C__DeCuo__03F0984C" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_G__DeCuo__160F4887" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_G__Giang__17036CC0" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_M__DeCuo__01142BA1" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_P__DeCuo__06CD04F7" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_R__DeCuo__0C85DE4D" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__Rubric_Mu__Rubri__123EB7A3" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuong_T__DeCuo__09A971A2" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuongHo__HocPh__7C4F7684" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeCuongHo__Nguoi__7D439ABD" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LichSuDuy__DeCuo__76619304" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK_ThongBaoNhacNho_DeCuong" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeXuatTha__HocPh__3587F3E0" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeXuatTha__Nguoi__367C1819" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DeXuatTha__Nguoi__395884C4" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DiemGPA__LopHocP__607251E5" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DiemGPA__SinhVie__5F7E2DAC" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DiemThanh__SinhV__5BAD9CC8" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__DiemThanh__TieuC__5CA1C101" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__GiangVien__Nguoi__70DDC3D8" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__PhanCongG__Giang__2DE6D218" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK_HocPhan_ChuNhiemHP" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__HocPhan__KhoaQua__6383C8BA" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LopHocPha__HocPh__29221CFB" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__MaTran_Ho__HocPh__6A30C649" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__NhomDanhG__HocPh__40F9A68C" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__YeCauPheD__HocPh__02C769E9" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__KetQuaCDR__LopHo__690797E6" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__KetQuaCDR__SinhV__681373AD" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__KetQuaCLO__LopHo__6442E2C9" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__KetQuaCLO__SinhV__634EBE90" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__NguoiDung__KhoaI__49C3F6B7" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK_SinhVien_KhoaDaoTao" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LichSuDuy__LopHo__719CDDE7" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LichSuDuy__Nguoi__72910220" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LichSuDuy__Nguoi__7755B73D" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LichSuDuy__LopHo__6CD828CA" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__LichSuDuy__Nguoi__6DCC4D03" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__PhanCongG__LopHo__2EDAF651" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__ThongBaoN__LopHo__7C1A6C5A" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__MaTran_Ho__PLOId__6B24EA82" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__NguoiDung__VaiTr__48CFD27E" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__SinhVien__NguoiD__74AE54BC" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__ThongBaoN__Nguoi__7D0E9093" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__YeCauPheD__Nguoi__03BB8E22" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__YeCauPheD__Nguoi__078C1F06" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.FK__PLO__PLOChaId__5BE2A6F2" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.CLO_PLO" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.DangKyHocPhan" ManuallyRouted="false" />
+        <AssociationConnector Association="QLDiemCDR_KLCN055Model.VaiTro_ChucNang" ManuallyRouted="false" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

@@ -1,0 +1,222 @@
+﻿@using System.Linq
+@{
+    ViewBag.Title = "Phân công chủ nhiệm học phần";
+    var dsCTDT = ViewBag.DsCTDT as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CTDTDto>;
+
+    // 👉 SỬA: Cast đúng kiểu HocPhanFullDto (vì LayDanhSachFull trả về kiểu này)
+    var dsHP = ViewBag.DsHP as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.HocPhanFullDto>;
+
+    int? hpChon = ViewBag.HocPhanChon as int?;
+    var thongTin = ViewBag.ThongTinHP as KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.HocPhanCNHPDto;
+    var dsGV_DaPC = ViewBag.DsGV_DaPC as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.GVPhanCongDto>;
+    var dsGV_BoMon = ViewBag.DsGV_BoMon as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.GVPhanCongDto>;
+
+    string maCTDTLoc = ViewBag.MaCTDTLoc as string ?? "";
+    string tenMonLoc = ViewBag.TenMonLoc as string ?? "";
+
+    var hpDangChon = dsHP != null && hpChon.HasValue ? dsHP.FirstOrDefault(h => h.HocPhanId == hpChon.Value) : null;
+    string tenBoMonHP = hpDangChon != null ? hpDangChon.TenBoMon : null;
+}
+
+<div class="page-card">
+    <h2 class="page-title">Phân công Chủ nhiệm học phần</h2>
+
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div> }
+
+@* ===== PHẦN 1 & 2: BỘ LỌC CTĐT VÀ TÌM TÊN MÔN ===== *@
+    @using (Html.BeginForm("Index", "PhanCong", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:18px; flex-wrap: wrap; gap: 10px;" }))
+    {
+        <div class="form-group">
+            <label style="font-weight:600;margin-right:8px">1. Chọn CTĐT:</label>
+            <select name="maCTDT" class="form-control" style="width:350px" onchange="this.form.submit()">
+                <option value="">-- Chọn chương trình đào tạo --</option>
+                @if (dsCTDT != null)
+                {
+                    foreach (var ctdt in dsCTDT)
+                    {
+                        if (ctdt.MaCTDT == maCTDTLoc)
+                        {
+                            <option value="@ctdt.MaCTDT" selected>@ctdt.MaCTDT - @ctdt.TenCTDT</option>
+ }
+                        else
+                        {
+                            <option value="@ctdt.MaCTDT">@ctdt.MaCTDT - @ctdt.TenCTDT</option>
+}
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label style="font-weight:600;margin-right:8px">2. Tìm theo tên môn:</label>
+            <input type="text" name="tenMon" value="@tenMonLoc" class="form-control" style="width:300px" placeholder="Nhập tên môn cần tìm..." />
+        </div>
+
+        <button type="submit" class="btn btn-ducuong"> Lọc</button>
+        <a href="@Url.Action("Index", new { area = "TBM" })" class="btn btn-default">Làm mới</a>
+    }
+
+    @* ===== HIỂN THỊ DANH SÁCH HỌC PHẦN THEO CTĐT ===== *@
+    @if (!string.IsNullOrEmpty(maCTDTLoc))
+    {
+        <div class="panel-head" style="margin-top:10px">
+            Danh sách học phần thuộc CTĐT: <b>@maCTDTLoc</b>
+            @(dsHP != null ? $"(Tìm thấy {dsHP.Count} môn)" : "")
+        </div>
+        <div class="table-responsive" style="max-height:300px; overflow-y:auto">
+            <table class="table table-cdr table-hover" style="margin-bottom:0">
+                <thead>
+                    <tr>
+                        <th>Mã HP</th>
+                        <th>Tên môn học</th>
+                        <th class="text-center">TC</th>
+                        <th>Bộ môn</th>
+                        <th class="text-center">CNHP hiện tại</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (dsHP == null || !dsHP.Any())
+                    {
+                        <tr><td colspan="6" class="text-center text-muted">Không có học phần nào theo bộ lọc.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var hp in dsHP)
+                        {
+                            <tr style="@(hp.HocPhanId == hpChon ? "background:#eaf2f8" : "")">
+                                <td><b>@hp.MaHocPhan</b></td>
+                                <td>@hp.TenMonHoc</td>
+                                <td class="text-center">@hp.SoTinChi</td>
+                                <td>@(string.IsNullOrEmpty(hp.TenBoMon) ? "— chưa phân —" : hp.TenBoMon)</td>
+                                <td class="text-center">
+                                    @* 👉 SỬA: Dùng TenCNHP từ HocPhanFullDto *@
+                                    @if (!string.IsNullOrEmpty(hp.TenCNHP))
+                                    {
+                                        <span class="badge-role" style="background:#5cb85c">@hp.TenCNHP</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-role" style="background:#d9534f">— chưa gán —</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <a href="@Url.Action("Index", new { area = "TBM", maCTDT = maCTDTLoc, tenMon = tenMonLoc, HocPhanId = hp.HocPhanId })"
+                                       class="btn btn-ducuong btn-sm">Chọn</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info" style="margin-top:15px">👉 Vui lòng chọn CTĐT ở trên để xem danh sách học phần.</div>
+    }
+</div>
+
+@* ===== PHẦN 3: GÁN CHỦ NHIỆM HỌC PHẦN ===== *@
+@if (thongTin != null)
+{
+    <div class="page-card">
+        <div class="panel-head" style="border-radius:4px">
+            <b>@thongTin.MaHocPhan – @thongTin.TenMonHoc</b>
+            <span style="float:right;color:#666">
+                @thongTin.SoTinChi tín chỉ ·
+                Bộ môn: <b style="color:#2c6ea5">@(string.IsNullOrEmpty(tenBoMonHP) ? "— chưa phân —" : tenBoMonHP)</b> ·
+                CNHP: <b style="color:#c0392b">@(thongTin.CNHP_HoTen ?? "— chưa gán —")</b>
+            </span>
+        </div>
+        <div style="padding:18px">
+            <h4 style="margin-top:0">Gán Chủ nhiệm học phần</h4>
+
+            @if (string.IsNullOrEmpty(tenBoMonHP))
+            {
+                <div class="alert alert-warning" style="padding:10px 15px;font-size:14px">
+                    ⚠️ <b>Học phần này chưa được BCN Khoa phân về bộ môn nào.</b> Hãy liên hệ BCN Khoa để phân bộ môn trước khi gán CNHP.
+                </div>
+            }
+
+            @using (Html.BeginForm("GanCNHP", "PhanCong", new { area = "TBM" }, FormMethod.Post, new { @class = "form-inline", style = "flex-wrap: wrap; gap: 10px;" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HocPhanId" value="@thongTin.HocPhanId" />
+                <input type="hidden" name="maCTDT" value="@maCTDTLoc" />
+                <input type="hidden" name="tenMon" value="@tenMonLoc" />
+
+                <label style="font-weight:600;margin-right:8px">Giảng viên thuộc bộ môn <span style="color:#2c6ea5">@tenBoMonHP</span>:</label>
+                <select name="GiangVienId" class="form-control" style="width:420px" @(string.IsNullOrEmpty(tenBoMonHP) ? "disabled" : "")>
+                    <option value="">— Bỏ gán (không có CNHP) —</option>
+                    @if (dsGV_BoMon != null)
+                    {
+                        foreach (var gv in dsGV_BoMon)
+                        {
+                            if (gv.GiangVienId == thongTin.CNHP_GiangVienId)
+                            {
+                                <option value="@gv.GiangVienId" selected>@gv.HoTen – @gv.BoMon</option>
+ }
+                            else
+                            {
+                                <option value="@gv.GiangVienId">@gv.HoTen – @gv.BoMon</option>
+}
+                        }
+                    }
+                </select>
+                <button type="submit" class="btn btn-them" @(string.IsNullOrEmpty(tenBoMonHP) ? "disabled" : "")>💾 Lưu CNHP</button>
+            }
+
+            @if (!string.IsNullOrEmpty(tenBoMonHP))
+            {
+                <p class="text-muted small" style="margin-top:8px">
+                    <i>Đang hiển thị <b>@(dsGV_BoMon != null ? dsGV_BoMon.Count : 0)</b> giảng viên thuộc bộ môn <b>@tenBoMonHP</b>.</i>
+                </p>
+            }
+
+            <h4 style="margin-top:20px">Giảng viên đang tham gia giảng dạy học phần này (ở các lớp)</h4>
+            <table class="table table-cdr" style="margin-bottom:0">
+                <thead>
+                    <tr>
+                        <th>Họ tên GV</th>
+                        <th>Bộ môn</th>
+                        <th class="text-center">Chủ nhiệm HP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (dsGV_DaPC == null || !dsGV_DaPC.Any())
+                    {
+                        <tr><td colspan="3" class="text-center text-muted">Chưa có giảng viên nào được phân công dạy học phần này.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var gv in dsGV_DaPC)
+                        {
+                            <tr>
+                                <td><b>@gv.HoTen</b></td>
+                                <td>@gv.BoMon</td>
+                                <td class="text-center">
+                                    @if (gv.LaCNHP)
+                                    {<span class="badge-role" style="background:#5cb85c">✓ Chủ nhiệm</span>}
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script>
+        $(function () {
+            if ($('select[name="maCTDT"]').val()) {
+                $('input[name="tenMon"]').focus();
+            }
+        });
+    </script>
+}

@@ -1,0 +1,59 @@
+﻿@model KLCN055_QuanLyDiemCDR.Models.HocPhan
+@{
+    ViewBag.Title = "Sửa học phần";
+}
+
+<h2>Sửa Học phần</h2>
+
+@using (Html.BeginForm("Edit", "HocPhan", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.HocPhanId)
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Mã lớp học phần</label>
+            @Html.TextBoxFor(m => m.MaLopHP, new { @class = "form-control" })
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Tên môn học</label>
+            @Html.TextBoxFor(m => m.TenMonHoc, new { @class = "form-control" })
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Số tín chỉ</label>
+            @Html.TextBoxFor(m => m.SoTinChi, new { @class = "form-control", type = "number" })
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Học kỳ</label>
+            @Html.TextBoxFor(m => m.HocKy, new { @class = "form-control", type = "number" })
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Năm học</label>
+            @Html.TextBoxFor(m => m.NamHoc, new { @class = "form-control" })
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Cán bộ giảng dạy</label>
+            @Html.TextBoxFor(m => m.CanBoGiangDay, new { @class = "form-control" })
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Phòng</label>
+            @Html.TextBoxFor(m => m.Phong, new { @class = "form-control" })
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Chương trình đào tạo</label>
+            @Html.DropDownList("CTDTId",
+                new SelectList(ViewBag.DanhSachCTDT, "CTDTId", "TenCTDT", Model.CTDTId),
+                "-- Chọn CTĐT --", new { @class = "form-select" })
+        </div>
+        <div class="col-md-6 mb-3 d-flex align-items-end">
+            <div class="form-check">
+                @Html.CheckBoxFor(m => m.LaHocPhanCotLoi, new { @class = "form-check-input" })
+                <label class="form-check-label ms-1">Học phần cốt lõi</label>
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn text-white" style="background-color: var(--brand-color);">Cập nhật</button>
+    <a href="@Url.Action("DanhSachHocPhan")" class="btn btn-outline-secondary">Hủy</a>
+}

@@ -1,0 +1,578 @@
+﻿@model KLCN055_QuanLyDiemCDR.Areas.CNHP.Data.DTOs.TemplateGocDTO
+@using KLCN055_QuanLyDiemCDR.Areas.CNHP.Data.DTOs
+@using System.Collections.Generic
+@using System.Linq
+@{
+    bool duocSua = ViewBag.DuocSuaTemplate ?? true;
+    /* Đang có đợt thi tập trung chưa công bố: không đổi loại bài cuối kỳ */
+    bool khoaLoaiCK = Model.CoDotThiChuaCongBo;
+
+    /* ✅ MỚI: 2 whitelist — mỗi nhóm chỉ được dùng loại tương ứng */
+    var LOAI_QT = new[] { "ChuyenCan", "BTVN", "Nhom", "CaNhan", "DoAn" };
+    var LOAI_CK = new[] { "CaNhan", "CuoiKy", "DoAnCuoiKy", "ThiTapTrung" };
+
+    /* Đọc danh sách nhóm từ Model; nếu DB chưa có → khởi tạo 2 nhóm mặc định */
+    var nhomList = Model.NhomDanhGias ?? new List<NhomDanhGiaDTO>();
+    var nhomQT = nhomList.FirstOrDefault(n => (n.MaLoaiNhom ?? "").Trim().ToUpper() == "QT")
+                 ?? new NhomDanhGiaDTO { MaLoaiNhom = "QT", TenNhom = "QUÁ TRÌNH", TyLePhanTram = 0 };
+    var nhomCK = nhomList.FirstOrDefault(n => (n.MaLoaiNhom ?? "").Trim().ToUpper() == "CK")
+                 ?? new NhomDanhGiaDTO { MaLoaiNhom = "CK", TenNhom = "THI CUỐI KỲ", TyLePhanTram = 0 };
+
+    var dsQT = new List<BaiKiemTraMauDTO>();
+    var dsCK = new List<BaiKiemTraMauDTO>();
+    foreach (var b in Model.BaiKiemTra)
+    {
+        string nhom = "";
+        if (!string.IsNullOrWhiteSpace(b.MaLoaiNhom))
+        {
+            nhom = b.MaLoaiNhom.Trim().ToUpper();
+        }
+        else if (LOAI_QT.Contains(b.LoaiBaiKiemTra))
+        {
+            nhom = "QT";
+        }
+        else
+        {
+            nhom = "CK";
+        }
+
+        if (nhom == "QT") { dsQT.Add(b); } else { dsCK.Add(b); }
+    }
+}
+@functions {
+    public static string Num(decimal? d)
+    {
+        return d.HasValue ? d.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+    }
+    public static string TenLoai(string l)
+    {
+        return l == "ThiTapTrung" ? "Thi tập trung (trắc nghiệm)" : l;
+    }
+}
+<style>
+    .inline-inp {
+        display: inline-block;
+        width: auto;
+    }
+
+    .inp-ten-nhom {
+        width: 180px;
+        font-weight: bold;
+    }
+
+        .inp-ten-nhom[readonly] {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: default;
+            padding-left: 4px;
+            color: #333;
+        }
+
+            .inp-ten-nhom[readonly]:focus {
+                outline: none !important;
+            }
+
+    .inp-tyle-nhom {
+        width: 80px;
+        display: inline-block;
+    }
+
+    .badge-khop {
+        font-size: 12px;
+        margin-left: 8px;
+    }
+
+    .pct-gpa {
+        font-size: 11px;
+        color: #0369a1;
+        margin-left: 6px;
+        display: block;
+        font-weight: 600;
+    }
+
+    .badge-tong-nhom {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 4px;
+        color: #fff;
+        font-weight: bold;
+        font-size: 13px;
+        margin-right: 10px;
+    }
+
+    .panel-heading .row {
+        margin: 0;
+    }
+
+    .panel-heading [class^="col-"] {
+        padding: 4px 8px;
+    }
+    /* ✅ MỚI: cảnh báo loại sai nhóm */
+    .inp-loai-bai.loai-sai-nhom {
+        background-color: #fff3cd;
+        border-color: #ffc107;
+    }
+
+    .loai-sai-nhom-msg {
+        font-size: 11px;
+        color: #b45309;
+        display: block;
+        margin-top: 3px;
+    }
+
+    /* Bài thi tập trung: loại và tiêu chí chỉ đọc */
+    .ttt-note {
+        font-size: 12px;
+        color: #1e3a8a;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 4px;
+        padding: 6px 10px;
+        margin: 6px 0;
+    }
+
+    /* Chọn loại Thi tập trung: ẩn rubric tự nhập, hiện ghi chú */
+    .bai-card .ttt-note { display: none; }
+    .bai-card.bai-ttt .ttt-note { display: block; }
+    .bai-card.bai-ttt .tbl-tc,
+    .bai-card.bai-ttt .tc-sum,
+    .bai-card.bai-ttt .btn-them-tc { display: none; }
+</style>
+
+@* ✅ MỚI: helper nhận thêm mảng allowedLoai để render dropdown đã lọc *@
+@helper TheBai(BaiKiemTraMauDTO b, string[] allowedLoai, string maNhom, bool khoaLoai)
+{
+    /* Loại "Thi tập trung": rubric do đợt thi sinh theo CLO, CSS ẩn bảng tiêu chí tự nhập */
+    var loaiHienTai = b.LoaiBaiKiemTra ?? "";
+    bool ttt = loaiHienTai == "ThiTapTrung";
+    bool loaiSaiNhom = !string.IsNullOrEmpty(loaiHienTai) && !allowedLoai.Contains(loaiHienTai);
+
+    <div class="bai-card panel panel-default @(ttt ? "bai-ttt" : "")" data-bai-id="@b.BaiKiemTraMauId" data-nhom="@maNhom">
+        <div class="panel-body">
+            <div class="row">
+                <div class="col-sm-4"><label>Tên bài kiểm tra</label><input class="form-control inp-ten-bai" value="@b.TenBaiKiemTra" /></div>
+                <div class="col-sm-3">
+                    <label>Loại</label>
+                    <select class="form-control inp-loai-bai @(loaiSaiNhom ? "loai-sai-nhom" : "")" @(khoaLoai ? "disabled" : "")
+                            aria-describedby="ttt-ghichu-@b.BaiKiemTraMauId">
+                        @foreach (var l in allowedLoai)
+                        {
+                            <option value="@l" @(l == loaiHienTai ? "selected" : "")>@TenLoai(l)</option>
+                        }
+                        @* Giữ lại loại cũ nếu dữ liệu DB nằm ngoài whitelist, để user thấy và sửa *@
+                        @if (loaiSaiNhom)
+                        {
+                            <option value="@loaiHienTai" selected>@loaiHienTai (⚠ sai nhóm – hãy đổi)</option>
+                        }
+                    </select>
+                    @if (loaiSaiNhom)
+                    {
+                        <span class="loai-sai-nhom-msg">⚠ Loại này không thuộc nhóm <b>@(maNhom == "QT" ? "QUÁ TRÌNH" : "THI CUỐI KỲ")</b></span>
+                    }
+                    <span class="text-muted" style="font-size:11px">@(khoaLoai ? "Đang có đợt thi tập trung chưa công bố: chưa đổi được loại" : "Nhóm điểm = khung chứa bài (①/②)")</span>
+                </div>
+                <div class="col-sm-2">
+                    <label>Tỉ lệ % <small>(trong nhóm)</small></label>
+                    <input type="number" class="form-control inp-ty-le" value="@Num(b.TyLePhanTram)" min="0" max="100" step="0.5" />
+                    <small class="pct-gpa"></small>
+                </div>
+                <div class="col-sm-3" style="padding-top:25px"><button type="button" class="btn btn-xs btn-danger btn-xoa-bai">Xóa bài</button></div>
+            </div>
+            <div class="row">
+                <div class="col-sm-6"><label>Thời điểm đánh giá</label><input class="form-control inp-thoidiem" value="@b.ThoiDiem" placeholder="VD: Suốt quá trình học" /></div>
+            </div>
+            @if (maNhom == "CK")
+            {
+                <div class="ttt-note" id="ttt-ghichu-@b.BaiKiemTraMauId">
+                    Thi tập trung trắc nghiệm: nhóm cuối kỳ chỉ có bài này. Tiêu chí chấm sinh tự động theo CLO khi CNHP tải file điểm thi
+                    (mỗi CLO một cột, tổng 10 điểm). GV không nhập tay điểm bài này; điểm vào lớp khi BCN Khoa công bố.
+                    Áp dụng cho các lớp khi đề cương được BCN Khoa duyệt chính thức.
+                    @if (ttt && b.TieuChi.Count > 0)
+                    {
+                        <span><br /><b>Tiêu chí hiện có:</b> @string.Join(", ", b.TieuChi.Select(t => t.MaCLO + " /" + Num(t.DiemToiDa)))</span>
+                    }
+                </div>
+            }
+            <table class="table table-bordered tbl-tc">
+                <thead>
+                    <tr>
+                        <th>Tiêu chí chấm</th>
+                        <th style="width:150px">CLO</th>
+                        <th style="width:140px">Điểm tối đa (thang 10)</th>
+                        <th style="width:40px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tc in b.TieuChi)
+                    {
+                        <tr data-tc-id="@tc.TieuChiMauId">
+                            <td><input class="form-control inp-ten-tc" value="@tc.TenTieuChi" /></td>
+                            <td><select class="form-control inp-clo sel-clo" data-selected="@tc.CLOId"></select></td>
+                            <td><input type="number" class="form-control inp-diem" value="@Num(tc.DiemToiDa)" step="0.25" min="0" placeholder="vd 2.0" /></td>
+                            <td><button type="button" class="btn btn-xs btn-danger btn-xoa-tc" aria-label="Xóa tiêu chí">&times;</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="tc-sum" style="margin-top:6px;font-size:12px;color:#64748b">
+                Tổng điểm tối đa tiêu chí: <b class="tc-tong">–</b> / 10
+            </div>
+            <button type="button" class="btn btn-xs btn-success btn-them-tc" style="margin-top:6px">+ Thêm tiêu chí</button>
+        </div>
+    </div>
+}
+
+<fieldset @(duocSua ? "" : "disabled")>
+    <div class="bai-card">
+        @* ====== ① NHÓM QUÁ TRÌNH ====== *@
+        <div class="panel panel-info panel-nhom" data-nhom="QT">
+            <div class="panel-heading">
+                <div class="row">
+                    <div class="col-sm-4">
+                        <b>①</b>
+                        <input class="form-control input-sm inline-inp inp-ten-nhom"
+                               value="QUÁ TRÌNH" readonly="readonly"
+                               title="Tên nhóm cố định theo quy chế — không thể chỉnh sửa" />
+                    </div>
+                    <div class="col-sm-3">
+                        <label style="margin:0">Trọng số:</label>
+                        <input type="number" class="form-control input-sm inline-inp inp-tyle-nhom"
+                               value="@Num(nhomQT.TyLePhanTram)" step="1" min="0" max="100" />
+                        <b>%</b>
+                    </div>
+                    <div class="col-sm-5 text-right">
+                        Tổng các bài: <b class="tong-bai-nhom">0</b>%
+                    </div>
+                </div>
+            </div>
+            <div class="panel-body" id="dsBaiQT">
+                @* ✅ MỚI: truyền LOAI_QT để dropdown chỉ còn 4 loại quá trình *@
+                @foreach (var b in dsQT)
+                {
+                    @TheBai(b, LOAI_QT, "QT", false)
+                }
+            </div>
+            <div class="panel-footer">
+                <button type="button" class="btn btn-sm btn-success" id="btnThemBaiQT">+ Thêm bài quá trình</button>
+                <small class="text-muted" style="margin-left:10px">Loại cho phép: <code>@string.Join(", ", LOAI_QT)</code></small>
+            </div>
+        </div>
+
+        @* ====== ② NHÓM CUỐI KỲ ====== *@
+        <div class="panel panel-warning panel-nhom" data-nhom="CK">
+            <div class="panel-heading">
+                <div class="row">
+                    <div class="col-sm-4">
+                        <b>②</b>
+                        <input class="form-control input-sm inline-inp inp-ten-nhom"
+                               value="THI CUỐI KỲ" readonly="readonly"
+                               title="Tên nhóm cố định theo quy chế — không thể chỉnh sửa" />
+                    </div>
+                    <div class="col-sm-3">
+                        <label style="margin:0">Trọng số:</label>
+                        <input type="number" class="form-control input-sm inline-inp inp-tyle-nhom"
+                               value="@Num(nhomCK.TyLePhanTram)" step="1" min="0" max="100" />
+                        <b>%</b>
+                    </div>
+                    <div class="col-sm-5 text-right">
+                        Tổng các bài: <b class="tong-bai-nhom">0</b>%
+                    </div>
+                </div>
+            </div>
+            <div class="panel-body" id="dsBaiCK">
+                @* ✅ MỚI: truyền LOAI_CK để dropdown chỉ còn 3 loại cuối kỳ *@
+                @foreach (var b in dsCK)
+                {
+                    @TheBai(b, LOAI_CK, "CK", khoaLoaiCK)
+                }
+            </div>
+            <div class="panel-footer">
+                <button type="button" class="btn btn-sm btn-warning" id="btnThemBaiCK">+ Thêm bài cuối kỳ</button>
+                <small class="text-muted" style="margin-left:10px">Loại cho phép: <code>@string.Join(", ", LOAI_CK)</code>.
+                    Chọn <b>ThiTapTrung</b> nếu cuối kỳ thi tập trung trắc nghiệm (khi đó nhóm chỉ có 1 bài).</small>
+            </div>
+        </div>
+
+        <hr />
+        <p>
+            <span id="badgeTongNhom" class="badge-tong-nhom" style="background:#d9534f">TỔNG NHÓM: 0% / 100%</span>
+            <small class="text-muted">(tổng trọng số các nhóm phải bằng 100%; tổng tỉ lệ các bài <b>trong mỗi nhóm</b> phải bằng 100%)</small>
+        </p>
+        @if (duocSua)
+        {
+            <button type="button" class="btn btn-primary" id="btnLuuTemplate">Lưu template gốc</button>
+        }
+        else
+        {
+            <span class="label label-warning">Template khóa theo trạng thái đề cương</span>
+        }
+    </div>
+</fieldset>
+
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+    if (typeof window.jQuery === 'undefined' || typeof window.cnhp === 'undefined') {
+        console.error('[Template] Thiếu jQuery hoặc cnhp helper.');
+        return;
+    }
+
+    var HOC_PHAN_ID = parseInt('@Model.HocPhanId', 10);
+    var URL_LAY_DECUONG = '@Url.Action("Lay", "DeCuong", new { area = "CNHP" })';
+    var URL_LUU_TEMPLATE = '@Url.Action("Luu", "Template", new { area = "CNHP" })';
+
+    /* ✅ MỚI: whitelist 2 nhóm — nguồn sự thật duy nhất phía client */
+    var LOAI_THEO_NHOM = {
+        'QT': ['ChuyenCan', 'BTVN', 'Nhom', 'CaNhan', 'DoAn'],
+        'CK': ['CaNhan', 'CuoiKy', 'DoAnCuoiKy', 'ThiTapTrung']
+    };
+    function tenLoai(l) { return l === 'ThiTapTrung' ? 'Thi tập trung (trắc nghiệm)' : l; }
+
+    (function () {
+        var CLO_DS = [];
+        function dienCLO($scope) {
+            var opts = '<option value="">— không gắn —</option>' +
+                CLO_DS.map(function (c) { return '<option value="' + c.CLOId + '">' + c.MaCLO + '</option>'; }).join('');
+            $scope.find('select.sel-clo').each(function () {
+                var $s = $(this);
+                if ($s.data('filled')) return;
+                $s.html(opts).val(String($s.data('selected') || ''));
+                $s.data('filled', 1);
+            });
+            khoaCloChuyenCan();
+        }
+        /* Bài Chuyên cần không đánh giá CLO: ô CLO để trống và khóa lại */
+        function khoaCloChuyenCan() {
+            $('.panel-nhom .bai-card').each(function () {
+                var $b = $(this);
+                var cc = $b.find('.inp-loai-bai').val() === 'ChuyenCan';
+                $b.find('select.sel-clo').each(function () {
+                    var $s = $(this);
+                    if (cc) $s.val('');
+                    $s.prop('disabled', cc).attr('title', cc ? 'Chuyên cần không đánh giá CLO' : '');
+                });
+            });
+        }
+        cnhp.get(URL_LAY_DECUONG, { hocPhanId: HOC_PHAN_ID })
+            .done(function (r) {
+                if (r.success) { CLO_DS = (r.data && r.data.CLOs) || []; dienCLO($(document)); }
+            });
+
+        function tongKhu($khu) {
+            var t = 0;
+            $khu.find('.inp-ty-le').each(function () { t += parseFloat(this.value || 0); });
+            return Math.round(t * 100) / 100;
+        }
+        function capNhatTrongSo() {
+            var tongNhom = 0;
+            $('.panel-nhom').each(function () {
+                var $p = $(this);
+                var trongSo = parseFloat($p.find('.inp-tyle-nhom').val()) || 0;
+                var tongBai = tongKhu($p);
+                $p.find('.tong-bai-nhom').text(tongBai);
+                tongNhom += trongSo;
+
+                $p.find('.inp-ty-le').each(function () {
+                    var v = parseFloat($(this).val()) || 0;
+                    var dongGop = Math.round(trongSo * v / 100 * 10) / 10;
+                    $(this).closest('.bai-card').find('.pct-gpa').text('→ ' + dongGop + '% vào GPA');
+                });
+            });
+            var ok = Math.abs(tongNhom - 100) < 0.01;
+            $('#badgeTongNhom')
+                .text('TỔNG NHÓM: ' + (Math.round(tongNhom * 100) / 100) + '% / 100%')
+                .css('background', ok ? '#5cb85c' : '#d9534f');
+        }
+
+        function tongTieuChi($card) {
+            var s = 0;
+            $card.find('.inp-diem').each(function () { s += parseFloat(this.value || 0); });
+            return Math.round(s * 100) / 100;
+        }
+        function soTieuChi($card) { return $card.find('.tbl-tc tbody tr').length; }
+        function capNhatCard() {
+            $('.panel-nhom .bai-card').each(function () {
+                var $b = $(this);
+                var t = tongTieuChi($b);
+                $b.find('.tc-tong').text(t.toFixed(2));
+            });
+        }
+
+        $(document).on('input change', '.inp-ty-le, .inp-tyle-nhom', function () { capNhatTrongSo(); capNhatCard(); });
+        $(document).on('input change', '.inp-diem', capNhatCard);
+
+        /* ✅ MỚI: khi user đổi Loại bài → kiểm tra có thuộc whitelist của nhóm đang chứa không */
+        $(document).on('change', '.inp-loai-bai', function () {
+            var $sel = $(this);
+            var $card = $sel.closest('.bai-card');
+            var nhom = $card.closest('.panel-nhom').data('nhom');
+            var loaiChon = $sel.val();
+            $card.toggleClass('bai-ttt', loaiChon === 'ThiTapTrung'); // ẩn rubric tự nhập, hiện ghi chú
+            khoaCloChuyenCan();
+            var allowed = LOAI_THEO_NHOM[nhom] || [];
+            if (allowed.indexOf(loaiChon) < 0) {
+                $sel.addClass('loai-sai-nhom');
+                alert('⚠ Loại "' + loaiChon + '" không thuộc nhóm ' + (nhom === 'QT' ? 'QUÁ TRÌNH' : 'THI CUỐI KỲ') +
+                      '.\nCác loại cho phép: ' + allowed.join(', '));
+            } else {
+                $sel.removeClass('loai-sai-nhom');
+            }
+        });
+
+        capNhatTrongSo();
+        capNhatCard();
+
+        $(document).on('click', '.btn-xoa-bai', function () {
+            if (confirm('Xóa bài kiểm tra này?')) { $(this).closest('.bai-card').remove(); capNhatTrongSo(); capNhatCard(); }
+        });
+        $(document).on('click', '.btn-xoa-tc', function () { $(this).closest('tr').remove(); capNhatCard(); });
+
+        function tcRow() {
+            return '<tr data-tc-id="0"><td><input class="form-control inp-ten-tc" /></td>' +
+                '<td><select class="form-control inp-clo sel-clo" data-selected=""></select></td>' +
+                '<td><input type="number" class="form-control inp-diem" step="0.25" min="0" placeholder="vd 2.0" /></td>' +
+                '<td><button type="button" class="btn btn-xs btn-danger btn-xoa-tc">&times;</button></td></tr>';
+        }
+
+        /* ✅ MỚI: cardMoi nhận thêm allowedLoai → chỉ render option thuộc whitelist của nhóm */
+        function cardMoi(loaiMacDinh, allowedLoai, laCK) {
+            var opts = allowedLoai.map(function (l) {
+                return '<option value="' + l + '"' + (l === loaiMacDinh ? ' selected' : '') + '>' + tenLoai(l) + '</option>';
+            }).join('');
+            return '<div class="bai-card panel panel-default" data-bai-id="0"><div class="panel-body">' +
+                '<div class="row">' +
+                '<div class="col-sm-4"><label>Tên bài kiểm tra</label><input class="form-control inp-ten-bai" /></div>' +
+                '<div class="col-sm-3"><label>Loại</label><select class="form-control inp-loai-bai">' + opts + '</select>' +
+                '<span class="text-muted" style="font-size:11px">Nhóm điểm = khung chứa bài (①/②)</span></div>' +
+                '<div class="col-sm-2"><label>Tỉ lệ % <small>(trong nhóm)</small></label><input type="number" class="form-control inp-ty-le" value="" min="0" max="100" step="0.5" placeholder="Nhập %..." />' +
+                '<small class="pct-gpa"></small></div>' +
+                '<div class="col-sm-3" style="padding-top:25px"><button type="button" class="btn btn-xs btn-danger btn-xoa-bai">Xóa bài</button></div></div>' +
+                '<div class="row"><div class="col-sm-6"><label>Thời điểm đánh giá</label><input class="form-control inp-thoidiem" placeholder="VD: Suốt quá trình học" /></div></div>' +
+                (laCK ? '<div class="ttt-note">Thi tập trung trắc nghiệm: nhóm cuối kỳ chỉ có bài này. Tiêu chí chấm sinh tự động theo CLO khi CNHP tải file điểm thi ' +
+                        '(mỗi CLO một cột, tổng 10 điểm). GV không nhập tay điểm bài này; điểm vào lớp khi BCN Khoa công bố. ' +
+                        'Áp dụng cho các lớp khi đề cương được BCN Khoa duyệt chính thức.</div>' : '') +
+                '<table class="table table-bordered tbl-tc"><thead><tr><th>Tiêu chí chấm</th><th style="width:150px">CLO</th>' +
+                '<th style="width:140px">Điểm tối đa (thang 10)</th><th style="width:40px"></th></tr></thead><tbody></tbody></table>' +
+                '<div class="tc-sum" style="margin-top:6px;font-size:12px;color:#64748b">Tổng điểm tối đa tiêu chí: <b class="tc-tong">–</b> / 10</div>' +
+                '<button type="button" class="btn btn-xs btn-success btn-them-tc" style="margin-top:6px">+ Thêm tiêu chí</button></div></div>';
+        }
+        /* ✅ MỚI: truyền whitelist tương ứng cho từng nút */
+        $('#btnThemBaiQT').click(function () { $('#dsBaiQT').append(cardMoi('Nhom', LOAI_THEO_NHOM['QT'])); capNhatTrongSo(); capNhatCard(); });
+        $('#btnThemBaiCK').click(function () { $('#dsBaiCK').append(cardMoi('CuoiKy', LOAI_THEO_NHOM['CK'], true)); capNhatTrongSo(); capNhatCard(); });
+
+        $(document).on('click', '.btn-them-tc', function () {
+            var $card = $(this).closest('.bai-card');
+            $card.find('.tbl-tc tbody').append(tcRow());
+            dienCLO($card);
+            capNhatCard();
+        });
+
+        function thuBai($khu, maNhom) {
+            var arr = [];
+            $khu.find('.bai-card').each(function () {
+                var $b = $(this), tcs = [];
+                // Bài thi tập trung: tiêu chí do đợt thi sinh, không gửi lên
+                if (!$b.hasClass('bai-ttt')) $b.find('.tbl-tc tbody tr').each(function () {
+                    var $t = $(this);
+                    tcs.push({
+                        TieuChiMauId: parseInt($t.data('tc-id') || 0, 10),
+                        TenTieuChi: $t.find('.inp-ten-tc').val(),
+                        CLOId: parseInt($t.find('.inp-clo').val() || 0, 10) || null,
+                        DiemToiDa: parseFloat($t.find('.inp-diem').val() || 0),
+                        ThuTu: 0
+                    });
+                });
+                arr.push({
+                    BaiKiemTraMauId: parseInt($b.data('bai-id') || 0, 10),
+                    TenBaiKiemTra: $b.find('.inp-ten-bai').val(),
+                    LoaiBaiKiemTra: $b.find('.inp-loai-bai').val(),
+                    MaLoaiNhom: maNhom,
+                    TyLePhanTram: parseFloat($b.find('.inp-ty-le').val() || 0),
+                    ThoiDiem: $b.find('.inp-thoidiem').val() || null,
+                    ThuTu: 0,
+                    TieuChi: tcs
+                });
+            });
+            return arr;
+        }
+        function thuNhom() {
+            var arr = [];
+            $('.panel-nhom').each(function () {
+                var $p = $(this);
+                arr.push({
+                    MaLoaiNhom: $p.data('nhom'),
+                    TenNhom: $p.find('.inp-ten-nhom').val(),
+                    TyLePhanTram: parseFloat($p.find('.inp-tyle-nhom').val()) || 0
+                });
+            });
+            return arr;
+        }
+
+        $('#btnLuuTemplate').click(function () {
+            var loi = [];
+
+            var tongNhom = 0;
+            $('.panel-nhom').each(function () {
+                var $p = $(this);
+                var trongSo = parseFloat($p.find('.inp-tyle-nhom').val()) || 0;
+                var tenNhom = $p.find('.inp-ten-nhom').val() || $p.data('nhom');
+                if (trongSo <= 0) loi.push('• Nhóm "' + tenNhom + '": trọng số phải > 0%.');
+                tongNhom += trongSo;
+            });
+            if (Math.abs(tongNhom - 100) >= 0.01)
+                loi.push('• Tổng trọng số các nhóm phải bằng 100% — hiện ' + tongNhom.toFixed(1) + '%.');
+
+            $('.panel-nhom').each(function () {
+                var $p = $(this);
+                var tenNhom = $p.find('.inp-ten-nhom').val() || $p.data('nhom');
+                var tongBai = tongKhu($p);
+                if (Math.abs(tongBai - 100) >= 0.01)
+                    loi.push('• Nhóm "' + tenNhom + '": tổng tỉ lệ các bài phải bằng 100% — hiện ' + tongBai.toFixed(1) + '%.');
+            });
+
+            /* ✅ MỚI: chặn lưu nếu có bài mang Loại sai nhóm */
+            $('.panel-nhom .bai-card').each(function () {
+                var $b = $(this);
+                var ten = $b.find('.inp-ten-bai').val() || '(chưa đặt tên)';
+                var nhom = $b.closest('.panel-nhom').data('nhom');
+                var loai = $b.find('.inp-loai-bai').val();
+                var allowed = LOAI_THEO_NHOM[nhom] || [];
+                if (allowed.indexOf(loai) < 0)
+                    loi.push('• Bài "' + ten + '": loại "' + loai + '" không thuộc nhóm ' +
+                             (nhom === 'QT' ? 'QUÁ TRÌNH' : 'THI CUỐI KỲ') + ' (cho phép: ' + allowed.join(', ') + ').');
+
+                var tyle = parseFloat($b.find('.inp-ty-le').val() || 0);
+                if (tyle <= 0) loi.push('• Bài "' + ten + '": tỉ lệ phải > 0%.');
+                if (!$b.hasClass('bai-ttt') && soTieuChi($b) > 0) {
+                    var t = tongTieuChi($b);
+                    if (Math.abs(t - 10) >= 0.01)
+                        loi.push('• Bài "' + ten + '": tổng điểm tối đa tiêu chí = ' + t.toFixed(2) + ' ≠ 10 (thang 10 của bài).');
+                }
+            });
+
+            var $ck = $('#dsBaiCK .bai-card');
+            if ($ck.filter('.bai-ttt').length && $ck.length !== 1)
+                loi.push('• Cuối kỳ thi tập trung: nhóm THI CUỐI KỲ phải có đúng 1 bài (hiện có ' + $ck.length + ').');
+
+            if (loi.length) {
+                alert('Không thể lưu — vi phạm luật:\n\n' + loi.join('\n'));
+                return;
+            }
+
+            var dsBai = thuBai($('#dsBaiQT'), 'QT').concat(thuBai($('#dsBaiCK'), 'CK'));
+            var dsNhom = thuNhom();
+            cnhp.post(URL_LUU_TEMPLATE, {
+                HocPhanId: HOC_PHAN_ID,
+                NhomDanhGias: dsNhom,
+                BaiKiemTra: dsBai
+            })
+            .done(function (r) { alert(r.message); if (r.success) { location.reload(); } })
+            .fail(cnhp.baoLoi);
+        });
+
+        console.log('[Template] script sẵn sàng:', $('#dsBaiQT .bai-card').length, 'bài QT,', $('#dsBaiCK .bai-card').length, 'bài CK.');
+    })();
+});
+</script>

@@ -1,0 +1,100 @@
+﻿@model List<CTDTDto>
+@{
+    ViewBag.Title = "Quản lý CTĐT & học phần";
+    var dsKhoa = ViewBag.DsKhoa as List<KhoaDto>;
+}
+
+<div class="page-card">
+    <h2 class="page-title">Chương trình đào tạo của Khoa</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    <div class="panel-head">Nhấp vào một CTĐT để quản lý học phần & ma trận PLO bên trong</div>
+    <table class="table table-cdr table-hover" style="margin-bottom:0">
+        <thead>
+            <tr>
+                <th>Mã CTĐT</th>
+                <th>Tên CTĐT</th>
+                <th class="text-center">Năm BH</th>
+                <th class="text-center">Số PLO</th>
+                <th class="text-center">Số học phần</th>
+                <th class="text-center">Trạng thái</th>
+                <th class="text-center" style="width:260px">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted">Khoa chưa có CTĐT nào – hãy tạo mới bên dưới.</td></tr>
+            }
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><b>@c.MaCTDT</b></td>
+                    <td>@c.TenCTDT</td>
+                    <td class="text-center">@c.NamBanHanh</td>
+                    <td class="text-center">@c.SoPLO</td>
+                    <td class="text-center">@c.SoHocPhan</td>
+                    <td class="text-center">
+                        @if (c.DaKhoa)
+                        {<span class="badge-role" style="background:#d9534f">Đã khóa</span>}
+                        else
+                        {<span class="badge-role" style="background:#5cb85c">Đang mở</span>}
+                    </td>
+                    <td class="text-center">
+                        <a href="@Url.Action("ChiTiet", new { area = "BCN", maCTDT = c.MaCTDT })" class="btn btn-ducuong btn-sm">Quản lý học phần</a>
+                        @using (Html.BeginForm("KhoaCTDT", "CTDT", new { area = "BCN" }, FormMethod.Post, new { style = "display:inline-block" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="MaCTDT" value="@c.MaCTDT" />
+                            <input type="hidden" name="Khoa" value="@(c.DaKhoa ? "false" : "true")" />
+                            <button class="btn @(c.DaKhoa ? "btn-ducuong" : "btn-sua") btn-sm">@(c.DaKhoa ? "Mở khóa" : "Khóa")</button>
+                        }
+                        @using (Html.BeginForm("XoaCTDT", "CTDT", new { area = "BCN" }, FormMethod.Post,
+                                   new { onsubmit = "return confirm('Xóa CTĐT " + c.MaCTDT + "?');", style = "display:inline-block" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="MaCTDT" value="@c.MaCTDT" />
+                            <button class="btn btn-xoa btn-sm" @(c.DaKhoa ? "disabled title='Mở khóa trước khi xóa'" : "")>Xóa</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">Tạo CTĐT mới</div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("ThemCTDT", "CTDT", new { area = "BCN" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group"><label>Mã CTĐT *</label><input class="form-control" name="MaCTDT" placeholder="VD: CTDT2026CNTT" required /></div>
+                    <div class="form-group"><label>Tên CTĐT *</label><input class="form-control" name="TenCTDT" placeholder="VD: CTĐT 2026 – Ngành CNTT" required /></div>
+                    <div class="row">
+                        <div class="col-sm-6 form-group"><label>Khoa áp dụng</label><input class="form-control" name="KhoaApDung" value="Khoa 16+" /></div>
+                        <div class="col-sm-6 form-group"><label>Năm ban hành</label><input type="number" class="form-control" name="NamBanHanh" value="2025" /></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Khoa quản lý</label>
+                        <select class="form-control" name="MaKhoaQuanLy">
+                            @foreach (var k in dsKhoa)
+                            {
+                                <option value="@k.MaKhoa">@k.TenKhoa</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Số PLO</label><input type="number" class="form-control" name="SoPLO" value="9" min="1" max="20" /></div>
+                    <button class="btn btn-them">Tạo CTĐT</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>

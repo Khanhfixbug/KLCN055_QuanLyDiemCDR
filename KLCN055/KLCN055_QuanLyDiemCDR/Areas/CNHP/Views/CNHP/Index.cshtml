@@ -1,0 +1,97 @@
+﻿@{
+    ViewBag.Title = "Trang chủ";
+}
+
+<h2>Xin chào Chủ nhiệm học phần!</h2>
+<p class="text-muted">Chào mừng bạn đến với Hệ thống quản lý & đánh giá chuẩn đầu ra học phần (OBE).</p>
+
+<div class="row mt-4">
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">Học phần phụ trách</h6>
+                <p class="card-text display-6 fw-bold" style="color: var(--brand-color);">
+                    @ViewBag.SoHocPhanPhuTrach
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">Chưa xác lập tỉ lệ đánh giá</h6>
+                <p class="card-text display-6 fw-bold text-warning">
+                    @ViewBag.SoHocPhanChuaXacLapTiLe
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">Học phần đạt CDR thấp</h6>
+                <p class="card-text display-6 fw-bold text-danger">
+                    @ViewBag.SoHocPhanCanhBao
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <strong>Danh sách học phần phụ trách</strong>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Mã lớp HP</th>
+                            <th>Tên môn học</th>
+                            <th>Học kỳ</th>
+                            <th>Trạng thái tỉ lệ đánh giá</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (ViewBag.DanhSachHocPhan != null)
+                        {
+                            foreach (var hp in ViewBag.DanhSachHocPhan)
+                            {
+                                <tr>
+                                    <td>@hp.MaLopHP</td>
+                                    <td>@hp.TenMonHoc</td>
+                                    <td>@hp.HocKy</td>
+                                    <td>
+                                        @if (hp.DaXacLapTiLe)
+                                        {
+                                            <span class="badge bg-success">Đã xác lập</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Chưa xác lập</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a href="@Url.Action("XacLapTiLe", "TiLeDanhGia", new { area = "CNHP", hocPhanId = hp.HocPhanId })"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            Xác lập tỉ lệ
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">Chưa có dữ liệu</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

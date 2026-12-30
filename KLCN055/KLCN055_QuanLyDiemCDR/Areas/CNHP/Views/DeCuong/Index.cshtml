@@ -1,0 +1,1197 @@
+﻿﻿@using System.Linq
+@using System.Collections.Generic
+@using KLCN055_QuanLyDiemCDR.Areas.CNHP.Data.DTOs
+@model DeCuongDTO
+@{
+    ViewBag.Title = "Đề cương học phần";
+
+    bool laMoi = Model.DeCuongId == 0;
+    var tt = laMoi ? "DuThao" : (Model.TrangThai ?? "DuThao");
+
+    bool duocSua = tt.Equals("DuThao", StringComparison.OrdinalIgnoreCase) ||
+                   tt.Equals("TuChoi", StringComparison.OrdinalIgnoreCase) ||
+                   tt.Equals("BCNTuChoi", StringComparison.OrdinalIgnoreCase);
+
+    var tpl = ViewBag.Template as TemplateGocDTO;
+    ViewBag.DuocSuaTemplate = duocSua;
+
+    var dsMonKhac = ViewBag.DanhSachMonKhac as List<HocPhanDTO> ?? new List<HocPhanDTO>();
+    var htgd = Model.HinhThucGiangDay ?? "";
+
+    var maTranOptions = ViewBag.MaTranOptions as Dictionary<string, List<string>>
+                        ?? new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+    var maTranTran = ViewBag.MaTranTran as Dictionary<string, string>
+                     ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    var maTranCI = new Dictionary<string, string>(maTranTran, StringComparer.OrdinalIgnoreCase);
+
+    var dsPLO = ViewBag.DanhSachPLO as List<PloSimpleDTO> ?? new List<PloSimpleDTO>();
+    var plos = dsPLO.Select(p => p.MaPLO)
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .OrderBy(s => s, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+    var tietLTCan = (Model.SoTinChiLyThuyet ?? 0) * 15;
+    var tietTHCan = (Model.SoTinChiThucHanh ?? 0) * 30;
+    var gioTuHocCan = (int)Math.Round(tietLTCan * 2m + tietTHCan * 0.5m);
+
+    int lanPheDuyet = Model.LanPheDuyet > 0 ? Model.LanPheDuyet : 1;
+    string nhanLanPheDuyet = lanPheDuyet <= 1 ? "Bản lần đầu" : $"Bản cập nhật lần {lanPheDuyet}";
+
+    // ===== Lưu mã để định danh, nhưng hiển thị tên; đọc được cả dữ liệu cũ chỉ có mã =====
+    Func<string, string> maTuGiaTri = s =>
+    {
+        var raw = (s ?? "").Trim();
+        var viTriMoNgoac = raw.LastIndexOf('(');
+        if (viTriMoNgoac >= 0 && raw.EndsWith(")"))
+            raw = raw.Substring(viTriMoNgoac + 1, raw.Length - viTriMoNgoac - 2).Trim();
+        return raw.ToUpperInvariant();
+    };
+    Func<string, HashSet<string>> tachMa = s => new HashSet<string>(
+        (s ?? "").Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries)
+                 .Select(maTuGiaTri)
+                 .Where(m => m.Length > 0),
+        StringComparer.OrdinalIgnoreCase);
+    Func<string, string> hienThiTenHocPhan = s => string.Join(", ",
+        (s ?? "").Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries)
+                 .Select(x => x.Trim())
+                 .Where(x => x.Length > 0)
+                 .Select(x =>
+                 {
+                     var ma = maTuGiaTri(x);
+                     var hp = dsMonKhac.FirstOrDefault(m => string.Equals((m.MaHocPhan ?? "").Trim(), ma, StringComparison.OrdinalIgnoreCase));
+                     if (hp != null) return hp.TenMonHoc ?? x;
+                     var viTriMoNgoac = x.LastIndexOf('(');
+                     return viTriMoNgoac > 0 && x.EndsWith(")") ? x.Substring(0, viTriMoNgoac).Trim() : x;
+                 }));
+    var tqChon = tachMa(Model.HocPhanTienQuyet);
+    var htChon = tachMa(Model.HocPhanHocTruoc);
+    var shChon = tachMa(Model.HocPhanSongHanh);
+
+    var mapNhanTT = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+        { "DuThao",      "Dự thảo"         },
+        { "ChoDuyet",    "Chờ TBM duyệt"   },
+        { "TuChoi",      "TBM từ chối"     },
+        { "DaDuyet",     "TBM đã ký"       },
+        { "ChoDuyetBCN", "Chờ BCN duyệt"   },
+        { "BCNTuChoi",   "BCN từ chối"     },
+        { "ChinhThuc",   "ĐÃ CHÍNH THỨC"   }
+    };
+    var mapMauTT = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+        { "DuThao",      "label-default"    },
+        { "ChoDuyet",    "label-warning"    },
+        { "TuChoi",      "label-danger"     },
+        { "DaDuyet",     "label-info"       },
+        { "ChoDuyetBCN", "label-warning"    },
+        { "BCNTuChoi",   "label-danger"     },
+        { "ChinhThuc",   "label-success"    }
+    };
+    var ttNhan = mapNhanTT.ContainsKey(tt) ? mapNhanTT[tt] : tt;
+    var ttMau = mapMauTT.ContainsKey(tt) ? mapMauTT[tt] : "label-default";
+}
+
+<style>
+    .ms-drop {
+        position: relative;
+    }
+
+        .ms-drop .ms-hienthi {
+            cursor: pointer;
+            background: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ms-drop .ms-hienthi-hocphan {
+            min-height: 34px;
+            height: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-wrap: break-word;
+            text-overflow: clip;
+            overflow-y: hidden;
+            resize: none;
+        }
+
+        .ms-drop .ms-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 1050;
+            width: 200px;
+            max-height: 230px;
+            overflow: auto;
+            padding: 6px 12px;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-shadow: 0 6px 12px rgba(0,0,0,.175);
+        }
+
+        .ms-drop.mo .ms-menu {
+            display: block;
+        }
+
+    .ms-menu li {
+        list-style: none;
+    }
+
+    .ms-menu label {
+        font-weight: normal;
+        display: block;
+        padding: 2px 0;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    .ms-menu-wide {
+        width: 480px;
+        max-height: 280px;
+    }
+
+    /* Ô tìm học phần, dính ở đầu danh sách khi cuộn */
+    .ms-menu li.ms-tim {
+        position: sticky;
+        top: -6px;
+        background: #fff;
+        padding: 6px 0 4px;
+        margin-top: -6px;
+        z-index: 1;
+    }
+
+    fieldset[disabled] .ms-drop .ms-hienthi {
+        cursor: not-allowed;
+        background: #eee;
+    }
+
+    .btn-save-block {
+        margin-top: 10px;
+    }
+
+    input[readonly], textarea[readonly] {
+        background-color: #f5f5f5 !important;
+        cursor: not-allowed;
+    }
+
+    .goi-y-tiet {
+        display: block;
+        margin-top: 4px;
+        font-size: 11px;
+        color: #0066cc;
+    }
+
+    .goi-y-muc-nl {
+        display: block;
+        margin-top: 2px;
+        font-size: 10px;
+        color: #888;
+        font-style: italic;
+    }
+
+    textarea.auto-grow {
+        resize: none;
+        min-height: 34px;
+        max-height: 132px;
+    }
+
+    #dropGvGan .ms-menu {
+        width: 560px;
+        max-height: 340px;
+    }
+
+        #dropGvGan .ms-menu label {
+            white-space: normal;
+            line-height: 1.4;
+            padding: 4px 0;
+        }
+
+        #dropGvGan .ms-menu .text-muted {
+            font-size: 11px;
+        }
+
+    .lan-phe-duyet-badge {
+        display: inline-block;
+        background: #DBEAFE;
+        color: #1E40AF;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        margin-left: 6px;
+    }
+
+    .khoi-chua-luu {
+        opacity: 0.5;
+        pointer-events: none;
+        position: relative;
+    }
+
+        .khoi-chua-luu::after {
+            content: "Vui lòng lưu Thông tin chung trước";
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: #FEF3C7;
+            color: #92400E;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+    @@media (max-width: 680px) {
+        #dropGvGan .ms-menu {
+            width: 92vw;
+        }
+    }
+    /* Ô số tiết LT / TH / Tự học: đủ rộng để nút tăng giảm không che số */
+    #tblChuong .inp-ch-lt, #tblChuong .inp-ch-th, #tblChuong .inp-ch-tuhoc {
+        min-width: 72px;
+        padding: 4px 6px;
+        text-align: center;
+    }
+    /* Ô chọn CLO ở bảng phương pháp dạy & học: lề nhỏ để hiện đủ "CLO1, CLO2, CLO3" và "— chọn CLO —" */
+    #tblPP .ms-drop .ms-hienthi {
+        min-width: 130px;
+        padding: 6px 8px;
+    }
+</style>
+
+<h3>
+    Đề cương: @Model.TenHocPhan
+    <small class="text-muted">(@Model.MaHocPhan)</small>
+    <span class="label @ttMau" style="font-size:13px; padding: 4px 8px;">@ttNhan</span>
+    @if (lanPheDuyet > 1)
+    {<span class="lan-phe-duyet-badge">@nhanLanPheDuyet</span>}
+    @if (laMoi)
+    {<span class="label label-warning">Bản nháp mới</span>}
+</h3>
+
+@if (laMoi)
+{
+    <div class="alert alert-info">
+        <i class="glyphicon glyphicon-info-sign"></i>
+        <b>Học phần này chưa có đề cương.</b>
+        Hãy điền <b>Thông tin chung</b> rồi bấm <b>"Lưu thông tin chung"</b> để tạo khung.
+    </div>
+}
+else
+{
+    if (tt.Equals("ChoDuyet", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="alert alert-warning"><i class="glyphicon glyphicon-hourglass"></i> <b>Đang chờ TBM duyệt:</b> Đề cương đã được gửi đi và tạm khóa chỉnh sửa.</div>
+    }
+    else if (tt.Equals("TuChoi", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="alert alert-danger"><i class="glyphicon glyphicon-remove-circle"></i> <b>Đề cương bị TBM từ chối:</b> @Model.GhiChuTuChoi <br /><small>Bấm nút <b>"Mở lại chỉnh sửa"</b> để sửa lại.</small></div>
+    }
+    else if (tt.Equals("DaDuyet", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="alert alert-info"><i class="glyphicon glyphicon-ok-circle"></i> <b>TBM đã ký duyệt</b> ngày @(Model.NgayDuyet.HasValue ? Model.NgayDuyet.Value.ToString("dd/MM/yyyy") : "gần đây").</div>
+    }
+    else if (tt.Equals("ChoDuyetBCN", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="alert alert-info"><i class="glyphicon glyphicon-hourglass"></i> <b>Đang chờ BCN Khoa phê duyệt lần cuối</b>.</div>
+    }
+    else if (tt.Equals("BCNTuChoi", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="alert alert-danger"><i class="glyphicon glyphicon-remove-circle"></i> <b>BCN Khoa từ chối:</b> @Model.GhiChuTuChoi <br /><small>Bấm <b>"Mở lại chỉnh sửa"</b> để điều chỉnh.</small></div>
+    }
+    else if (tt.Equals("ChinhThuc", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="alert alert-success"><i class="glyphicon glyphicon-star"></i> <b>ĐÃ ĐƯỢC BCN KHOA PHÊ DUYỆT CHÍNH THỨC.</b> Đề cương này đã được áp dụng và không thể chỉnh sửa.</div>
+    }
+}
+
+<fieldset @(duocSua ? "" : "disabled")>
+
+    @* ================= ① THÔNG TIN CHUNG ================= *@
+    <div class="bai-card">
+        <h4>① Thông tin chung</h4>
+        <div class="row">
+            <div class="col-sm-3 form-group"><label>Trình độ</label><input type="text" class="form-control" value="Đại học" readonly /></div>
+            <div class="col-sm-3 form-group"><label>Mã học phần</label><input type="text" class="form-control" value="@Model.MaHocPhan" readonly /></div>
+            <div class="col-sm-3 form-group"><label>Mã tự quản</label><input type="text" class="form-control" value="@Model.MaTuQuan" readonly /></div>
+            <div class="col-sm-3 form-group"><label>Thuộc khối kiến thức</label><input type="text" class="form-control" value="@Model.KhoiKienThuc" readonly /></div>
+        </div>
+        <div class="row">
+            <div class="col-sm-3 form-group"><label>Loại học phần</label><input type="text" class="form-control" value="@Model.LoaiHP" readonly /></div>
+            <div class="col-sm-9"></div>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 form-group"><label>Tên tiếng Anh</label>@Html.TextBoxFor(m => m.TenTiengAnh, new { @class = "form-control" })</div>
+            <div class="col-sm-6 form-group">
+                <label>Đơn vị phụ trách</label>
+                @Html.TextBoxFor(m => m.DonViPhuTrach, new { @class = "form-control", @readonly = "readonly", title = "Tự động theo Khoa – Bộ môn" })
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-sm-3 form-group">
+                <label>Tiết LT <small class="text-muted">(= TC LT × 15)</small></label>
+                <input type="number" class="form-control" id="tietLT" value="@tietLTCan" readonly />
+                <span class="goi-y-tiet" data-loai="lt"></span>
+            </div>
+            <div class="col-sm-3 form-group">
+                <label>Tiết TH <small class="text-muted">(= TC TH × 30)</small></label>
+                <input type="number" class="form-control" id="tietTH" value="@tietTHCan" readonly />
+                <span class="goi-y-tiet" data-loai="th"></span>
+            </div>
+            <div class="col-sm-3 form-group">
+                <label>Giờ tự học <small class="text-muted">(= LT×2 + TH÷2)</small></label>
+                <input type="number" class="form-control" id="gioTuHoc" value="@gioTuHocCan" readonly />
+                <span class="goi-y-tiet" data-loai="tuhoc"></span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Hình thức giảng dạy</label>
+            <div>
+                <label class="radio-inline"><input type="radio" name="htgd" value="TrucTiep" @(htgd == "TrucTiep" ? "checked" : "") /> Trực tiếp</label>
+                <label class="radio-inline"><input type="radio" name="htgd" value="TrucTuyen" @(htgd == "TrucTuyen" ? "checked" : "") /> Trực tuyến (online)</label>
+                <label class="radio-inline"><input type="radio" name="htgd" value="ThayDoiTheoHK" @(htgd == "ThayDoiTheoHK" ? "checked" : "") /> Thay đổi theo HK</label>
+                <label class="radio-inline"><input type="radio" name="htgd" value="" @(htgd == "" ? "checked" : "") /> Chưa xác định</label>
+            </div>
+        </div>
+
+        @* ===== 3 Ô HP TIÊN QUYẾT / HỌC TRƯỚC / SONG HÀNH (CHỌN NHIỀU) ===== *@
+        <div class="row">
+            <div class="col-sm-4 form-group">
+                <label>Tiên quyết</label>
+                <div class="ms-drop" id="dropTienQuyet">
+                    <textarea class="form-control ms-hienthi ms-hienthi-hocphan" rows="1" readonly placeholder="— không có —">@hienThiTenHocPhan(Model.HocPhanTienQuyet)</textarea>
+                    <ul class="dropdown-menu ms-menu ms-menu-wide">
+                        @if (dsMonKhac.Count == 0)
+                        {
+                            <li class="text-muted">Không có học phần nào khác trong CTĐT</li>
+                        }
+                        @foreach (var m in dsMonKhac)
+                        {
+                            var ma = (m.MaHocPhan ?? "").Trim();
+                            var isChecked = tqChon.Contains(ma.ToUpperInvariant());
+                            <li>
+                                <label>
+                                    <input type="checkbox" class="ms-chk" value="@ma" data-ten="@m.TenMonHoc" @(isChecked ? "checked" : "") />
+                                    <b>@m.TenMonHoc</b> <span class="text-muted">(@ma)</span>
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-sm-4 form-group">
+                <label>Học trước</label>
+                <div class="ms-drop" id="dropHocTruoc">
+                    <textarea class="form-control ms-hienthi ms-hienthi-hocphan" rows="1" readonly placeholder="— không có —">@hienThiTenHocPhan(Model.HocPhanHocTruoc)</textarea>
+                    <ul class="dropdown-menu ms-menu ms-menu-wide">
+                        @foreach (var m in dsMonKhac)
+                        {
+                            var ma = (m.MaHocPhan ?? "").Trim();
+                            var isChecked = htChon.Contains(ma.ToUpperInvariant());
+                            <li>
+                                <label>
+                                    <input type="checkbox" class="ms-chk" value="@ma" data-ten="@m.TenMonHoc" @(isChecked ? "checked" : "") />
+                                    <b>@m.TenMonHoc</b> <span class="text-muted">(@ma)</span>
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-sm-4 form-group">
+                <label>Song hành</label>
+                <div class="ms-drop" id="dropSongHanh">
+                    <textarea class="form-control ms-hienthi ms-hienthi-hocphan" rows="1" readonly placeholder="— không có —">@hienThiTenHocPhan(Model.HocPhanSongHanh)</textarea>
+                    <ul class="dropdown-menu ms-menu ms-menu-wide">
+                        @foreach (var m in dsMonKhac)
+                        {
+                            var ma = (m.MaHocPhan ?? "").Trim();
+                            var isChecked = shChon.Contains(ma.ToUpperInvariant());
+                            <li>
+                                <label>
+                                    <input type="checkbox" class="ms-chk" value="@ma" data-ten="@m.TenMonHoc" @(isChecked ? "checked" : "") />
+                                    <b>@m.TenMonHoc</b> <span class="text-muted">(@ma)</span>
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <small class="text-muted" style="display:block;margin-top:-5px;margin-bottom:10px">
+            <i class="glyphicon glyphicon-info-sign"></i>
+            Bấm vào ô để mở danh sách; giữ tick nhiều học phần. Tên học phần được hiển thị; hệ thống lưu kèm mã để xác định chính xác.
+        </small>
+
+        <div class="form-group"><label>Mô tả học phần</label>@Html.TextAreaFor(m => m.MoTaHocPhan, new { @class = "form-control auto-grow", rows = 2 })</div>
+        <div class="alert alert-info" style="font-size:13px">
+            Tín chỉ (TBM thiết lập – chỉ đọc): <b>@Model.SoTinChi TC</b> = (@Model.SoTinChiLyThuyet LT, @Model.SoTinChiThucHanh TH)
+        </div>
+        <button type="button" class="btn btn-primary btn-save-block" id="btnLuuKhung">
+            <i class="glyphicon glyphicon-floppy-disk"></i> Lưu thông tin chung
+        </button>
+    </div>
+
+    <div class="@(laMoi ? "khoi-chua-luu" : "")">
+
+        <div class="bai-card">
+            <h4>Giảng viên tham gia đề cương</h4>
+            <div class="form-group">
+                <div class="ms-drop" id="dropGvGan">
+                    <input type="text" class="form-control ms-hienthi" id="gvHienThi" readonly placeholder="— chọn giảng viên (chọn được nhiều) —" />
+                    <ul class="dropdown-menu ms-menu ms-menu-wide" id="gvMenu">
+                        <li class="text-muted">Đang tải…</li>
+                    </ul>
+                </div>
+            </div>
+            <div style="margin-top:10px">
+                <button type="button" class="btn btn-success" id="btnThemGV"><i class="glyphicon glyphicon-plus"></i> Thêm giảng viên</button>
+                <button type="button" class="btn btn-primary" id="btnLuuGvGan"><i class="glyphicon glyphicon-floppy-disk"></i> Lưu danh sách giảng viên</button>
+            </div>
+        </div>
+
+        @* ================= ② CLO ================= *@
+        <div class="bai-card">
+            <h4>② Chuẩn đầu ra học phần (CLO) &amp; ánh xạ PLO</h4>
+            <table class="table table-bordered" id="tblCLO">
+                <thead>
+                    <tr>
+                        <th style="width:160px">CĐR của CTĐT (PLO) [1]</th>
+                        <th style="width:100px">CĐR học phần [2]</th>
+                        <th>Mô tả CĐR [3]</th>
+                        <th style="width:150px">Mức độ năng lực [4]</th>
+                        <th style="width:90px">Ngưỡng %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.CLOs.Count; i++)
+                    {
+                        var ploHienCo = (Model.CLOs[i].MaPLOs ?? new List<string>()).Select(s => (s ?? "").Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                        var tranList = new List<string>();
+                        foreach (var maPLO in ploHienCo)
+                        {
+                            string tran;
+                            if (maTranCI.TryGetValue(maPLO, out tran) && !string.IsNullOrWhiteSpace(tran) && !tranList.Contains(tran))
+                            {
+                                tranList.Add(tran);
+                            }
+                        }
+                        var mucHienTai = string.Join(", ", tranList);
+                        <tr data-clo-id="@Model.CLOs[i].CLOId" data-ma-clo="@Model.CLOs[i].MaCLO">
+                            <td>
+                                <div class="ms-drop">
+                                    <input type="text" class="form-control ms-hienthi" readonly value="@string.Join(", ", ploHienCo)" placeholder="— chọn PLO —" />
+                                    <ul class="dropdown-menu ms-menu">
+                                        @if (plos.Count == 0)
+                                        {
+                                            <li class="text-muted">TBM chưa gán ma trận PLO</li>
+                                        }
+                                        @foreach (var p in plos)
+                                        {
+                                            var isChecked = ploHienCo.Any(x => x.Equals(p, StringComparison.OrdinalIgnoreCase));
+                                            <li><label><input type="checkbox" class="ms-chk" value="@p" @(isChecked ? "checked" : "") /> @p</label></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                            <td><strong>@Model.CLOs[i].MaCLO</strong></td>
+                            <td><textarea class="form-control inp-mota auto-grow" rows="1">@Model.CLOs[i].MoTaCLO</textarea></td>
+                            <td>
+                                <input type="text" class="form-control inp-muc" readonly value="@mucHienTai" placeholder="—" title="Tự động gán bằng trần TBM" />
+                                <small class="goi-y-muc-nl">
+                                    @if (ploHienCo.Count == 0)
+                                    {
+                                        <span>Chọn PLO để tự gán mức trần</span>
+                                    }
+                                    else if (mucHienTai == "")
+                                    {
+                                        <span class="text-warning">TBM chưa gán mức</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Mức = trần TBM (tự động)</span>
+                                    }
+                                </small>
+                            </td>
+                            <td><input type="number" class="form-control inp-nguong" value="40" readonly title="Ngưỡng đạt CLO cố định 40% (4,0/10)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-primary btn-save-block" id="btnLuuCLO"><i class="glyphicon glyphicon-floppy-disk"></i> Lưu CLO &amp; ánh xạ PLO</button>
+        </div>
+
+        @* ================= ③ CHƯƠNG BÀI ================= *@
+        <div class="bai-card">
+            <h4>③ Chương học</h4>
+            <table class="table table-bordered" id="tblChuong">
+                <thead>
+                    <tr>
+                        <th style="width:40px">STT</th>
+                        <th>Tên chương</th>
+                        <th style="width:90px">LT</th>
+                        <th style="width:90px">TH</th>
+                        <th style="width:96px">Tự học</th>
+                        <th style="width:190px">CLO đáp ứng</th>
+                        <th>Nội dung chi tiết</th>
+                        <th style="width:40px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Chuongs.Count; i++)
+                    {
+                        var cloHienCo = (Model.Chuongs[i].CLODapUng ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim().ToUpper()).ToList();
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td><textarea class="form-control inp-ch-ten auto-grow" rows="1">@Model.Chuongs[i].TenChuong</textarea></td>
+                            <td><input type="number" class="form-control inp-ch-lt" value="@Model.Chuongs[i].SoTietLyThuyet" min="0" /></td>
+                            <td><input type="number" class="form-control inp-ch-th" value="@Model.Chuongs[i].SoTietTH" min="0" /></td>
+                            <td><input type="number" class="form-control inp-ch-tuhoc" value="@Model.Chuongs[i].SoGioTuHoc" readonly /></td>
+                            <td>
+                                <div class="ms-drop">
+                                    <input type="text" class="form-control ms-hienthi" readonly value="@string.Join(", ", cloHienCo)" placeholder="— chọn CLO —" />
+                                    <ul class="dropdown-menu ms-menu">
+                                        @foreach (var c in Model.CLOs)
+                                        {
+                                            var ck = cloHienCo.Contains(c.MaCLO.ToUpper()) ? "checked" : "";
+                                            <li><label><input type="checkbox" class="ms-chk" value="@c.MaCLO" @ck /> @c.MaCLO</label></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                            <td><textarea class="form-control inp-ch-nd auto-grow" rows="2">@Model.Chuongs[i].NoiDungChiTiet</textarea></td>
+                            <td><button type="button" class="btn btn-xs btn-danger btn-xoa-ch">&times;</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-xs btn-success" id="btnThemCh">+ Thêm chương</button>
+            <button type="button" class="btn btn-primary btn-save-block" id="btnLuuChuong"><i class="glyphicon glyphicon-floppy-disk"></i> Lưu chương học</button>
+        </div>
+
+        @* ================= ④ PHƯƠNG PHÁP ================= *@
+        <div class="bai-card">
+            <h4>④ Phương pháp dạy &amp; học</h4>
+            <table class="table table-bordered" id="tblPP">
+                <thead>
+                    <tr>
+                        <th>PP giảng dạy</th>
+                        <th>PP học tập</th>
+                        <th style="width:150px">Kiến thức</th>
+                        <th style="width:150px">Kỹ năng cá nhân</th>
+                        <th style="width:150px">Kỹ năng tương tác/nhóm</th>
+                        <th style="width:150px">Năng lực thực hành nghề nghiệp</th>
+                        <th style="width:40px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.PhuongPhaps.Count; i++)
+                    {
+                        var ktH = (Model.PhuongPhaps[i].CloKienThuc ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim().ToUpper()).ToList();
+                        var knH = (Model.PhuongPhaps[i].CloKyNangCaNhan ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim().ToUpper()).ToList();
+                        var nhH = (Model.PhuongPhaps[i].CloNhom ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim().ToUpper()).ToList();
+                        var tcH = (Model.PhuongPhaps[i].CloTuChu ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim().ToUpper()).ToList();
+                        <tr>
+                            <td><textarea class="form-control inp-pp-pp auto-grow" rows="1">@Model.PhuongPhaps[i].TenPhuongPhap</textarea></td>
+                            <td><textarea class="form-control inp-pp-ch auto-grow" rows="1">@Model.PhuongPhaps[i].TenCachHoc</textarea></td>
+                            <td class="pp-kt">
+                                <div class="ms-drop">
+                                    <input type="text" class="form-control ms-hienthi" readonly value="@string.Join(", ", ktH)" placeholder="— chọn CLO —" />
+                                    <ul class="dropdown-menu ms-menu">
+                                        @foreach (var c in Model.CLOs)
+                                        {
+                                            <li><label><input type="checkbox" class="ms-chk" value="@c.MaCLO" @(ktH.Contains(c.MaCLO.ToUpper()) ? "checked" : "") /> @c.MaCLO</label></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                            <td class="pp-kn">
+                                <div class="ms-drop">
+                                    <input type="text" class="form-control ms-hienthi" readonly value="@string.Join(", ", knH)" placeholder="— chọn CLO —" />
+                                    <ul class="dropdown-menu ms-menu">
+                                        @foreach (var c in Model.CLOs)
+                                        {
+                                            <li><label><input type="checkbox" class="ms-chk" value="@c.MaCLO" @(knH.Contains(c.MaCLO.ToUpper()) ? "checked" : "") /> @c.MaCLO</label></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                            <td class="pp-nh">
+                                <div class="ms-drop">
+                                    <input type="text" class="form-control ms-hienthi" readonly value="@string.Join(", ", nhH)" placeholder="— chọn CLO —" />
+                                    <ul class="dropdown-menu ms-menu">
+                                        @foreach (var c in Model.CLOs)
+                                        {
+                                            <li><label><input type="checkbox" class="ms-chk" value="@c.MaCLO" @(nhH.Contains(c.MaCLO.ToUpper()) ? "checked" : "") /> @c.MaCLO</label></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                            <td class="pp-tc">
+                                <div class="ms-drop">
+                                    <input type="text" class="form-control ms-hienthi" readonly value="@string.Join(", ", tcH)" placeholder="— chọn CLO —" />
+                                    <ul class="dropdown-menu ms-menu">
+                                        @foreach (var c in Model.CLOs)
+                                        {
+                                            <li><label><input type="checkbox" class="ms-chk" value="@c.MaCLO" @(tcH.Contains(c.MaCLO.ToUpper()) ? "checked" : "") /> @c.MaCLO</label></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                            <td><button type="button" class="btn btn-xs btn-danger btn-xoa-pp">&times;</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-xs btn-success" id="btnThemPP">+ Thêm phương pháp</button>
+            <button type="button" class="btn btn-primary btn-save-block" id="btnLuuPP"><i class="glyphicon glyphicon-floppy-disk"></i> Lưu phương pháp</button>
+        </div>
+
+        @* ================= ⑤ TÀI LIỆU ================= *@
+        <div class="bai-card">
+            <h4>⑤ Tài liệu học liệu</h4>
+            <table class="table table-bordered" id="tblTL">
+                <thead><tr><th style="width:40px">STT</th><th>Tên tài liệu</th><th style="width:220px">Loại</th><th style="width:40px"></th></tr></thead>
+                <tbody>
+                    @for (int i = 0; i < Model.TaiLieus.Count; i++)
+                    {
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td><textarea class="form-control inp-tl-ten auto-grow" rows="1">@Model.TaiLieus[i].TenTaiLieu</textarea></td>
+                            <td>
+                                <select class="form-control inp-tl-loai">
+                                    <option value="GiaoTrinh" @(Model.TaiLieus[i].LoaiTaiLieu == "GiaoTrinh" ? "selected" : "")>Sách / giáo trình chính</option>
+                                    <option value="ThamKhao" @(Model.TaiLieus[i].LoaiTaiLieu == "ThamKhao" ? "selected" : "")>Tài liệu tham khảo</option>
+                                    <option value="PhanMem" @(Model.TaiLieus[i].LoaiTaiLieu == "PhanMem" ? "selected" : "")>Phần mềm</option>
+                                </select>
+                            </td>
+                            <td><button type="button" class="btn btn-xs btn-danger btn-xoa-tl">&times;</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-xs btn-success" id="btnThemTL">+ Thêm tài liệu</button>
+            <button type="button" class="btn btn-primary btn-save-block" id="btnLuuTL"><i class="glyphicon glyphicon-floppy-disk"></i> Lưu tài liệu</button>
+        </div>
+    </div>
+</fieldset>
+
+@if (tpl != null)
+{@Html.Partial("_TemplateGocEditor", tpl) }
+else
+{ <div class="alert alert-warning">Chưa nạp được template gốc.</div>}
+
+<p style="margin-top: 20px;">
+    @if (!laMoi)
+    {
+        if (duocSua)
+        {<button class="btn btn-warning" id="btnGuiDuyet"><i class="glyphicon glyphicon-send"></i> Gửi TBM duyệt</button> }
+        if (tt.Equals("TuChoi", StringComparison.OrdinalIgnoreCase) || tt.Equals("BCNTuChoi", StringComparison.OrdinalIgnoreCase))
+        { <button class="btn btn-info" id="btnMoLai"><i class="glyphicon glyphicon-edit"></i> Mở lại chỉnh sửa</button> }
+        <button class="btn btn-default" onclick="xemLichSuDeCuong(@Model.DeCuongId)"><i class="glyphicon glyphicon-time"></i> Lịch sử duyệt</button>
+    }
+    @Html.ActionLink("Quay lại", "Index", "HocPhan", new { area = "CNHP" }, new { @class = "btn btn-link" })
+</p>
+
+<div class="modal fade" id="modalThemGV" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">Thêm giảng viên ngoài bộ môn / thỉnh giảng</h4>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <input type="text" id="txtTimGV" class="form-control" placeholder="Tìm theo tên, tài khoản, bộ môn…" />
+                    <span class="input-group-btn"><button class="btn btn-default" type="button" id="btnTimGV">Tìm</button></span>
+                </div>
+                <div id="kqTimGV" style="margin-top:10px;max-height:260px;overflow:auto"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+var PLO_DS = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(plos));
+var CLO_DS = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.CLOs.Select(c => c.MaCLO).ToList()));
+var MA_HOCPHAN_HIEN_TAI = '@Model.MaHocPhan';
+var TEN_HOCPHAN_HIEN_TAI = '@Model.TenHocPhan';
+var MA_TRAN_OPTIONS = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(maTranOptions));
+var MA_TRAN_TRAN    = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(maTranTran));
+var TIET_LT_CAN = @tietLTCan;
+var TIET_TH_CAN = @tietTHCan;
+var HS_LT = 2, HS_TH = 0.5;
+function tinhTuHoc(lt, th) { return lt * HS_LT + th * HS_TH; }
+
+function autoGrow($el) {
+    if (!$el.length) return;
+    var MAX = 132;
+    $el.css({ 'height': 'auto', 'overflow-y': 'hidden' });
+    var h = Math.min($el[0].scrollHeight, MAX);
+    $el.css('height', (h + 2) + 'px');
+    if ($el[0].scrollHeight > MAX) $el.css('overflow-y', 'auto');
+}
+function autoGrowDanhSachHocPhan($el) {
+    if (!$el.length) return;
+    $el.css({ 'height': 'auto', 'overflow-y': 'hidden' });
+    $el.css('height', Math.max(34, $el[0].scrollHeight + 2) + 'px');
+}
+function autoGrowAll() { $('textarea.auto-grow').each(function () { autoGrow($(this)); }); }
+$(document).on('input', 'textarea.auto-grow', function () { autoGrow($(this)); });
+
+$(document).on('click', '.ms-drop .ms-hienthi', function (e) {
+    if ($(this).closest('fieldset[disabled]').length) return;
+    e.stopPropagation();
+    var $d = $(this).closest('.ms-drop');
+    $('.ms-drop.mo').not($d).removeClass('mo');
+    $d.toggleClass('mo');
+    if ($d.hasClass('mo')) $d.find('.ms-tim input').val('').trigger('input').focus();
+});
+
+// Ô tìm nhanh trong danh sách học phần tiên quyết / học trước / song hành (theo tên hoặc mã, không phân biệt dấu)
+function chuanTim(s) {
+    return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+$(function () {
+    $('#dropTienQuyet, #dropHocTruoc, #dropSongHanh').each(function () {
+        var $menu = $(this).find('.ms-menu');
+        if (!$menu.find('.ms-chk').length) return;
+        $menu.prepend('<li class="ms-tim"><input type="text" class="form-control input-sm" placeholder="Gõ tên hoặc mã học phần để tìm…" aria-label="Tìm học phần" />'
+            + '<small class="text-muted ms-tim-rong" style="display:none">Không tìm thấy học phần phù hợp.</small></li>');
+    });
+});
+$(document).on('input', '.ms-tim input', function () {
+    var q = chuanTim($(this).val()), $menu = $(this).closest('.ms-menu'), soHien = 0;
+    $menu.find('li').not('.ms-tim').each(function () {
+        var hien = q === '' || chuanTim($(this).text()).indexOf(q) >= 0;
+        $(this).toggle(hien);
+        if (hien) soHien++;
+    });
+    $menu.find('.ms-tim-rong').toggle(soHien === 0);
+});
+// Enter trong ô tìm không gửi form
+$(document).on('keydown', '.ms-tim input', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+$(document).on('click', function (e) {
+    if (!$(e.target).closest('.ms-drop').length) $('.ms-drop.mo').removeClass('mo');
+});
+$(document).on('change', '.ms-drop .ms-chk', function () {
+    var $d = $(this).closest('.ms-drop');
+    if ($d.is('#dropGvGan')) { capNhatHienThiGv(); return; }
+    var chiTietMonHoc = $d.is('#dropTienQuyet, #dropHocTruoc, #dropSongHanh');
+    var $hienThi = $d.find('.ms-hienthi');
+    $hienThi.val($d.find('.ms-chk:checked').map(function () {
+        return chiTietMonHoc ? ($(this).attr('data-ten') || this.value) : this.value;
+    }).get().join(', '));
+    $hienThi.attr('title', $hienThi.val());   // rê chuột xem đủ danh sách khi ô bị cắt "…"
+    if ($hienThi.hasClass('ms-hienthi-hocphan')) autoGrowDanhSachHocPhan($hienThi);
+});
+$(function () { $('.ms-drop .ms-hienthi').each(function () { this.title = this.value; }); });
+
+function msBuild(opts, checked) {
+    var ck = {};
+    (checked || []).forEach(function (v) { ck[String(v).toUpperCase()] = 1; });
+    return '<div class="ms-drop">' +
+        '<input type="text" class="form-control ms-hienthi" readonly value="' + (checked || []).join(', ') + '" placeholder="— chọn —" />' +
+        '<ul class="dropdown-menu ms-menu">' +
+        (opts.length ? opts.map(function (o) {
+            var isCk = ck[String(o).toUpperCase()] ? ' checked' : '';
+            return '<li><label><input type="checkbox" class="ms-chk" value="' + o + '"' + isCk + ' /> ' + o + '</label></li>';
+        }).join('') : '<li class="text-muted">Chưa có lựa chọn</li>') +
+        '</ul></div>';
+}
+function msVal($cell) { return $cell.find('.ms-drop .ms-chk:checked').map(function () { return this.value; }).get().join(', '); }
+function msArr($row) { return $row.find('.ms-drop .ms-chk:checked').map(function () { return this.value; }).get(); }
+function dsHocPhanDangChon($drop) {
+    return $drop.find('.ms-chk:checked').map(function () {
+        var ma = (this.value || '').trim();
+        var ten = ($(this).attr('data-ten') || '').trim();
+        return ten ? ten + ' (' + ma + ')' : ma;
+    }).get().join(', ');
+}
+
+function renderDanhSachGv(ds) {
+    var $menu = $('#gvMenu');
+    if (!ds || !ds.length) { $menu.html('<li class="text-muted">Không có GV cùng bộ môn.</li>'); $('#gvHienThi').val(''); return; }
+    $menu.html(ds.map(function (g) {
+        var badge = (g.LoaiGiangVien === 'ThinhGiang') ? ' <span class="label label-info">Thỉnh giảng</span>'
+                  : (g.NgoaiBoMon ? ' <span class="label label-warning">Khác bộ môn</span>' : '');
+        return '<li><label><input type="checkbox" class="ms-chk chk-gv-gan" value="' + g.GiangVienId + '"' +
+               (g.DaGan ? ' checked' : '') + ' data-ten="' + g.HoTen + '" /> <b>' + g.HoTen + '</b>' +
+               ' <span class="text-muted">— ' + (g.BoMon || '') + '</span>' + badge + '</label></li>';
+    }).join(''));
+    capNhatHienThiGv();
+}
+function capNhatHienThiGv() {
+    var ten = $('#gvMenu .chk-gv-gan:checked').map(function () { return $(this).data('ten'); }).get();
+    $('#gvHienThi').val(ten.join(', '));
+}
+function taiDsGvGan() {
+    $.getJSON('@Url.Action("DanhSachGiangVienGan", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId })
+        .done(function (r) {
+            if (!r.success) { $('#gvMenu').html('<li class="text-muted">' + r.message + '</li>'); return; }
+            renderDanhSachGv(r.data || []);
+        })
+        .fail(function () { $('#gvMenu').html('<li class="text-muted">Không tải được GV.</li>'); });
+}
+$('#btnLuuGvGan').click(function () {
+    var ids = $('.chk-gv-gan:checked').map(function () { return parseInt(this.value, 10); }).get();
+    cnhp.post('@Url.Action("GanGiangVien", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId, giangVienIds: ids })
+        .done(function (r) { alert(r.message); if (r.success) taiDsGvGan(); })
+        .fail(cnhp.baoLoi);
+});
+$('#btnThemGV').click(function () {
+    $('#txtTimGV').val(''); $('#kqTimGV').html('');
+    $('#modalThemGV').modal('show');
+    setTimeout(function () { $('#txtTimGV').focus(); }, 300);
+});
+function timGV() {
+    var tk = $('#txtTimGV').val().trim();
+    if (tk.length < 2) { $('#kqTimGV').html('<i class="text-muted">Nhập ít nhất 2 ký tự…</i>'); return; }
+    $.getJSON('@Url.Action("TimKiemGiangVien", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId, tuKhoa: tk })
+        .done(function (r) {
+            if (!r.success) { $('#kqTimGV').html('<div class="alert alert-danger" style="margin:0">' + r.message + '</div>'); return; }
+            var ds = r.data || [];
+            if (!ds.length) { $('#kqTimGV').html('<i class="text-muted">Không tìm thấy GV.</i>'); return; }
+            $('#kqTimGV').html('<table class="table table-condensed table-bordered" style="margin-bottom:0">' + ds.map(function (g) {
+                var daCo = g.DaGan || $('#gvMenu .chk-gv-gan[value="' + g.GiangVienId + '"]').length > 0;
+                var nhan = (g.LoaiGiangVien === 'ThinhGiang') ? ' <span class="label label-info">Thỉnh giảng</span>'
+                         : (g.NgoaiBoMon ? ' <span class="label label-warning">Khác bộ môn</span>' : '');
+                return '<tr><td><b>' + g.HoTen + '</b>' + nhan + '</td>' +
+                       '<td class="text-muted">' + (g.BoMon || '') + '</td>' +
+                       '<td style="width:110px;text-align:right">' +
+                       (daCo ? '<span class="label label-default">Đã có</span>'
+                             : '<button type="button" class="btn btn-xs btn-success btn-chon-gv" data-id="' + g.GiangVienId +
+                               '" data-ten="' + g.HoTen + '" data-bomon="' + (g.BoMon || '') + '">+ Thêm</button>') +
+                       '</td></tr>';
+            }).join('') + '</table>');
+        });
+}
+$('#btnTimGV').click(timGV);
+$('#txtTimGV').on('keyup', function (e) { if (e.keyCode === 13) timGV(); });
+$(document).on('click', '.btn-chon-gv', function () {
+    var $b = $(this);
+    var id = $b.data('id'), ten = $b.data('ten'), bm = $b.data('bomon') || '';
+    if ($('#gvMenu .chk-gv-gan[value="' + id + '"]').length) return;
+    $('#gvMenu').append('<li><label><input type="checkbox" class="ms-chk chk-gv-gan" value="' + id +
+        '" checked data-ten="' + ten + '" /> <b>' + ten + '</b> <span class="text-muted">— ' + bm + '</span></label></li>');
+    capNhatHienThiGv();
+    $b.replaceWith('<span class="label label-default">Đã có</span>');
+});
+
+function locPLOTheoDong() {
+    var $rows = $('#tblCLO tbody tr');
+    var checkedPerRow = [];
+    $rows.each(function () {
+        checkedPerRow.push($(this).find('.ms-drop .ms-chk:checked').map(function () { return this.value; }).get());
+    });
+    $rows.each(function (idx) {
+        var cuaDongKhac = {};
+        for (var i = 0; i < checkedPerRow.length; i++) {
+            if (i === idx) continue;
+            checkedPerRow[i].forEach(function (v) { cuaDongKhac[v] = 1; });
+        }
+        $(this).find('.ms-drop .ms-menu li').each(function () {
+            var $chk = $(this).find('.ms-chk');
+            if (!$chk.length) return;
+            var v = $chk.val();
+            var cuaDongNay = $chk.prop('checked');
+            $(this).toggle(!(cuaDongKhac[v] && !cuaDongNay));
+        });
+    });
+}
+
+function capNhatMucTheoPLO($row) {
+    var ploTicked = $row.find('.ms-drop .ms-chk:checked').map(function () { return this.value; }).get();
+    var $inp = $row.find('.inp-muc');
+    var $hint = $row.find('.goi-y-muc-nl');
+    if (!ploTicked.length) {
+        $inp.val('');
+        $hint.html('<span>Chọn PLO để tự gán mức trần</span>');
+        return;
+    }
+    var trans = [];
+    ploTicked.forEach(function (maPLO) {
+        var t = MA_TRAN_TRAN[maPLO] || MA_TRAN_TRAN[String(maPLO).toUpperCase()] || '';
+        if (t && trans.indexOf(t) < 0) trans.push(t);
+    });
+    $inp.val(trans.join(', '));
+    $hint.html(trans.length ? '<span>Mức = trần TBM (tự động)</span>' : '<span class="text-warning">TBM chưa gán mức</span>');
+}
+$(document).on('change', '#tblCLO .ms-drop .ms-chk', function () {
+    capNhatMucTheoPLO($(this).closest('tr'));
+    locPLOTheoDong();
+});
+
+// ===== VALIDATE: CHẶN TỰ THAM CHIẾU (đã sửa cho multi-select) =====
+function kiemTraTuThamChieu() {
+    var fields = [
+        { id: '#dropTienQuyet', ten: 'Tiên quyết' },
+        { id: '#dropHocTruoc',  ten: 'Học trước' },
+        { id: '#dropSongHanh',  ten: 'Song hành' }
+    ];
+    var maHienTai = (MA_HOCPHAN_HIEN_TAI || '').toUpperCase();
+    for (var i = 0; i < fields.length; i++) {
+        var dsMa = $(fields[i].id + ' .ms-chk:checked').map(function () {
+            return (this.value || '').toUpperCase();
+        }).get();
+        if (dsMa.indexOf(maHienTai) >= 0) {
+            alert('Ô "' + fields[i].ten + '" không được chọn chính học phần đang soạn (' + MA_HOCPHAN_HIEN_TAI + ').');
+            $(fields[i].id + ' .ms-hienthi').focus();
+            return false;
+        }
+    }
+    return true;
+}
+
+function kiemTraCLO() {
+    var ok = true;
+    $('#tblCLO tbody tr').each(function () {
+        var $r = $(this);
+        var moTa = ($r.find('.inp-mota').val() || '').trim();
+        if (!moTa) { alert('CLO "' + $r.data('ma-clo') + '" chưa có mô tả.'); $r.find('.inp-mota').focus(); ok = false; return false; }
+    });
+    return ok;
+}
+function kiemTraChuong() {
+    var ok = true;
+    $('#tblChuong tbody tr').each(function (i) {
+        var $r = $(this);
+        var ten = ($r.find('.inp-ch-ten').val() || '').trim();
+        if (!ten) { alert('Chương ' + (i + 1) + ' chưa có tên.'); ok = false; return false; }
+    });
+    return ok;
+}
+function capNhatTietChuong() {
+    var lt = 0, th = 0, tu = 0;
+    $('#tblChuong tbody tr').each(function () {
+        var $r = $(this);
+        var l = parseFloat($r.find('.inp-ch-lt').val() || 0) || 0;
+        var t = parseFloat($r.find('.inp-ch-th').val() || 0) || 0;
+        $r.find('.inp-ch-tuhoc').val(tinhTuHoc(l, t));
+        lt += l; th += t; tu += tinhTuHoc(l, t);
+    });
+    $('.goi-y-tiet[data-loai="lt"]').html('Σ chương: <b>' + lt + '</b> / cần ' + TIET_LT_CAN).css('color', lt === TIET_LT_CAN ? '#166534' : '#b91c1c');
+    $('.goi-y-tiet[data-loai="th"]').html('Σ chương: <b>' + th + '</b> / cần ' + TIET_TH_CAN).css('color', th === TIET_TH_CAN ? '#166534' : '#b91c1c');
+    $('.goi-y-tiet[data-loai="tuhoc"]').text('Σ chương: ' + tu);
+}
+function kiemTraTongTiet() {
+    var lt = 0, th = 0;
+    $('#tblChuong tbody tr').each(function () {
+        lt += parseFloat($(this).find('.inp-ch-lt').val() || 0) || 0;
+        th += parseFloat($(this).find('.inp-ch-th').val() || 0) || 0;
+    });
+    if ($('#tblChuong tbody tr').length === 0) { alert('Chưa nhập chương học.'); return false; }
+    if (lt !== TIET_LT_CAN || th !== TIET_TH_CAN) {
+        alert('Tổng tiết chương (LT=' + lt + ', TH=' + th + ') phải đúng LT=' + TIET_LT_CAN + ', TH=' + TIET_TH_CAN);
+        return false;
+    }
+    return true;
+}
+$(document).on('input change', '.inp-ch-lt, .inp-ch-th', capNhatTietChuong);
+$(document).on('click', '#btnThemCh, .btn-xoa-ch', function () { setTimeout(capNhatTietChuong, 0); });
+
+function danhSoChuong() { $('#tblChuong tbody tr').each(function (i) { $(this).find('td:first').text(i + 1); }); }
+$('#btnThemCh').click(function () {
+    $('#tblChuong tbody').append(
+        '<tr><td></td><td><textarea class="form-control inp-ch-ten auto-grow" rows="1"></textarea></td>' +
+        '<td><input type="number" class="form-control inp-ch-lt" value="0" min="0" /></td>' +
+        '<td><input type="number" class="form-control inp-ch-th" value="0" min="0" /></td>' +
+        '<td><input type="number" class="form-control inp-ch-tuhoc" value="0" readonly /></td>' +
+        '<td>' + msBuild(CLO_DS, []) + '</td>' +
+        '<td><textarea class="form-control inp-ch-nd auto-grow" rows="2"></textarea></td>' +
+        '<td><button type="button" class="btn btn-xs btn-danger btn-xoa-ch">&times;</button></td></tr>');
+    danhSoChuong(); autoGrowAll(); capNhatTietChuong();
+});
+$(document).on('click', '.btn-xoa-ch', function () { $(this).closest('tr').remove(); danhSoChuong(); capNhatTietChuong(); });
+
+$('#btnThemPP').click(function () {
+    $('#tblPP tbody').append(
+        '<tr><td><textarea class="form-control inp-pp-pp auto-grow" rows="1"></textarea></td>' +
+        '<td><textarea class="form-control inp-pp-ch auto-grow" rows="1"></textarea></td>' +
+        '<td class="pp-kt">' + msBuild(CLO_DS, []) + '</td>' +
+        '<td class="pp-kn">' + msBuild(CLO_DS, []) + '</td>' +
+        '<td class="pp-nh">' + msBuild(CLO_DS, []) + '</td>' +
+        '<td class="pp-tc">' + msBuild(CLO_DS, []) + '</td>' +
+        '<td><button type="button" class="btn btn-xs btn-danger btn-xoa-pp">&times;</button></td></tr>');
+    autoGrowAll();
+});
+$(document).on('click', '.btn-xoa-pp', function () { $(this).closest('tr').remove(); });
+
+function danhSoTL() { $('#tblTL tbody tr').each(function (i) { $(this).find('td:first').text(i + 1); }); }
+$('#btnThemTL').click(function () {
+    $('#tblTL tbody').append(
+        '<tr><td></td><td><textarea class="form-control inp-tl-ten auto-grow" rows="1"></textarea></td>' +
+        '<td><select class="form-control inp-tl-loai"><option value="GiaoTrinh">Sách / giáo trình chính</option><option value="ThamKhao">Tài liệu tham khảo</option><option value="PhanMem">Phần mềm</option></select></td>' +
+        '<td><button type="button" class="btn btn-xs btn-danger btn-xoa-tl">&times;</button></td></tr>');
+    danhSoTL(); autoGrowAll();
+});
+$(document).on('click', '.btn-xoa-tl', function () { $(this).closest('tr').remove(); danhSoTL(); });
+
+function luuKhoi(url, payload, onSuccess) {
+    cnhp.post(url, payload)
+        .done(function (r) {
+            alert(r.message);
+            if (r.success && onSuccess) onSuccess(r);
+            if (r.success && r.reload) location.reload();
+        })
+        .fail(cnhp.baoLoi);
+}
+
+// ===== THU KHUNG (đã sửa: lấy giá trị từ 3 ô .ms-drop) =====
+function thuKhung() {
+    if (!kiemTraTuThamChieu()) return null;
+    return {
+        HocPhanId: @Model.HocPhanId,
+        DeCuongId: @Model.DeCuongId,
+        TenTiengAnh: $('#TenTiengAnh').val(),
+        HinhThucGiangDay: ($('input[name=htgd]:checked').val() || null),
+        MoTaHocPhan: $('#MoTaHocPhan').val(),
+        HocPhanTienQuyet: dsHocPhanDangChon($('#dropTienQuyet')),
+        HocPhanHocTruoc:  dsHocPhanDangChon($('#dropHocTruoc')),
+        HocPhanSongHanh:  dsHocPhanDangChon($('#dropSongHanh')),
+        TrangThai: '@tt'
+    };
+}
+function thuCLO() {
+    var ds = [];
+    $('#tblCLO tbody tr').each(function () {
+        var $r = $(this);
+        var muc = ($r.find('.inp-muc').val() || '').split(',')[0].trim();
+        ds.push({
+            CLOId: parseInt($r.data('clo-id') || 0, 10),
+            MaCLO: $r.data('ma-clo') || '',
+            MoTa: $r.find('.inp-mota').val(),
+            MoTaCLO: $r.find('.inp-mota').val(),
+            NguongDatPhanTram: 40,   // ngưỡng CLO cố định 40%
+            MaPLOs: msArr($r),
+            MucDoNangLuc_KySu: muc || null,
+            MucDoNangLuc_CuNhan: null
+        });
+    });
+    return ds;
+}
+function thuChuong() {
+    var ds = [];
+    $('#tblChuong tbody tr').each(function () {
+        var $r = $(this);
+        ds.push({
+            TenChuong: $r.find('.inp-ch-ten').val(),
+            SoTietLyThuyet: parseFloat($r.find('.inp-ch-lt').val() || 0) || null,
+            SoTietTH: parseFloat($r.find('.inp-ch-th').val() || 0) || null,
+            SoGioTuHoc: parseFloat($r.find('.inp-ch-tuhoc').val() || 0) || null,
+            CLODapUng: msVal($r),
+            NoiDungChiTiet: $r.find('.inp-ch-nd').val()
+        });
+    });
+    return ds;
+}
+function thuPP() {
+    var ds = [];
+    $('#tblPP tbody tr').each(function () {
+        var $r = $(this);
+        ds.push({
+            TenPhuongPhap: $r.find('.inp-pp-pp').val(),
+            TenCachHoc: $r.find('.inp-pp-ch').val(),
+            CloKienThuc: msVal($r.find('td.pp-kt')),
+            CloKyNangCaNhan: msVal($r.find('td.pp-kn')),
+            CloNhom: msVal($r.find('td.pp-nh')),
+            CloTuChu: msVal($r.find('td.pp-tc'))
+        });
+    });
+    return ds;
+}
+function thuTL() {
+    var ds = [];
+    $('#tblTL tbody tr').each(function () {
+        var $r = $(this);
+        ds.push({ TenTaiLieu: $r.find('.inp-tl-ten').val(), LoaiTaiLieu: $r.find('.inp-tl-loai').val() });
+    });
+    return ds;
+}
+
+$('#btnLuuKhung').click(function () {
+    var data = thuKhung();
+    if (!data) return;
+    luuKhoi('@Url.Action("LuuKhung", "DeCuong", new { area = "CNHP" })', data, function () {
+        if (@Model.DeCuongId == 0) location.reload();
+    });
+});
+$('#btnLuuCLO').click(function () {
+    if (!kiemTraCLO()) return;
+    luuKhoi('@Url.Action("LuuCLO", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId, clos: thuCLO() }, function () { location.reload(); });
+});
+/* Mỗi chương ít nhất 1 CLO; các chương phải phủ đủ CLO của học phần */
+function kiemTraCLOChuong() {
+    var daPhu = {}, loi = [];
+    $('#tblChuong tbody tr').each(function (i) {
+        var ds = msArr($(this));
+        var ten = $(this).find('.inp-ch-ten').val() || ('Chương ' + (i + 1));
+        if (ds.length === 0) loi.push('• ' + ten + ': chưa chọn CLO đáp ứng.');
+        ds.forEach(function (m) { daPhu[m.toUpperCase()] = 1; });
+    });
+    var thieu = CLO_DS.filter(function (m) { return !daPhu[String(m).toUpperCase()]; });
+    if (thieu.length) loi.push('• Các chương chưa đáp ứng đủ CLO của học phần, còn thiếu: ' + thieu.join(', ') + '.');
+    if (loi.length) { alert('Không thể lưu chương học:\n\n' + loi.join('\n')); return false; }
+    return true;
+}
+$('#btnLuuChuong').click(function () {
+    if (!kiemTraTongTiet()) return;
+    if (!kiemTraCLOChuong()) return;
+    luuKhoi('@Url.Action("LuuChuong", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId, chuongs: thuChuong() }, null);
+});
+$('#btnLuuPP').click(function () {
+    luuKhoi('@Url.Action("LuuPhuongPhap", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId, phuongPhaps: thuPP() }, null);
+});
+$('#btnLuuTL').click(function () {
+    luuKhoi('@Url.Action("LuuTaiLieu", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId, taiLieus: thuTL() }, null);
+});
+
+$('#btnGuiDuyet').click(function () {
+    if (!kiemTraTuThamChieu()) return;
+    if (!kiemTraCLO()) return;
+    if (!kiemTraChuong()) return;
+    if (!kiemTraTongTiet()) return;
+    if (!confirm('Gửi đề cương lên TBM xét duyệt?')) return;
+    var gc = prompt('Ghi chú gửi TBM (có thể bỏ trống):');
+    if (gc === null) return;
+    cnhp.post('@Url.Action("GuiDuyet", "DeCuong", new { area = "CNHP" })', { deCuongId: @Model.DeCuongId, ghiChu: gc })
+        .done(function (r) { alert(r.message); if (r.success) location.reload(); })
+        .fail(cnhp.baoLoi);
+});
+$('#btnMoLai').click(function () {
+    if (!confirm('Mở lại đề cương để chỉnh sửa?')) return;
+    cnhp.post('@Url.Action("MoLaiChinhSua", "DeCuong", new { area = "CNHP" })', { deCuongId: @Model.DeCuongId })
+        .done(function (r) { alert(r.message); if (r.success) location.reload(); })
+        .fail(cnhp.baoLoi);
+});
+
+function xemLichSuDeCuong(id) {
+    var modalHtml = '<div class="modal fade" id="modalLichSu" tabindex="-1" role="dialog"><div class="modal-dialog modal-lg" role="document"><div class="modal-content"><div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title">Lịch sử duyệt đề cương</h4></div><div class="modal-body" id="modalLichSuBody"><i>Đang tải...</i></div></div></div></div>';
+    if ($('#modalLichSu').length === 0) $('body').append(modalHtml);
+    $('#modalLichSuBody').html('<i>Đang tải...</i>');
+    $('#modalLichSu').modal('show');
+    cnhp.get('@Url.Action("LichSuDuyet", "DeCuong", new { area = "CNHP" })', { deCuongId: id })
+        .done(function (r) {
+            var rows = (r.data || []).map(function (s) {
+                return '<tr><td>' + s.HanhDong + '</td><td>' + s.TenNguoi + '</td><td>' + (s.GhiChu || '') + '</td><td>' + cnhp.fmtDate(s.NgayThucHien) + '</td></tr>';
+            }).join('');
+            $('#modalLichSuBody').html('<table class="table table-bordered"><thead><tr><th>Hành động</th><th>Người</th><th>Ghi chú</th><th>Thời gian</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Chưa có lịch sử.</td></tr>') + '</tbody></table>');
+        })
+        .fail(cnhp.baoLoi);
+}
+
+$(function () {
+    taiDsGvGan();
+    locPLOTheoDong();
+    autoGrowAll();
+    $('.ms-hienthi-hocphan').each(function () { autoGrowDanhSachHocPhan($(this)); });
+    capNhatTietChuong();
+});
+$(window).on('resize', function () {
+    $('.ms-hienthi-hocphan').each(function () { autoGrowDanhSachHocPhan($(this)); });
+});
+    </script>
+}

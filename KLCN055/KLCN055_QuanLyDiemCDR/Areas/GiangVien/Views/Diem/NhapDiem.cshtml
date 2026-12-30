@@ -1,0 +1,1635 @@
+﻿@using KLCN055_QuanLyDiemCDR.Areas.GiangVien.Data.DTOs
+@{
+    ViewBag.Title = "Nhập điểm";
+    var lop = (GVLopHocPhanDTO)ViewBag.Lop;
+    var pillCT = lop.TrangThaiCauTruc == "DaDuyet" ? "ok" : (lop.TrangThaiCauTruc == "TuChoi" ? "bad" : "warn");
+    var pillDiemCls = lop.TrangThaiDuyetDiem == 0 ? "warn" : (lop.TrangThaiDuyetDiem == 4 ? "ok" : "blue");
+    var pillDiemLbl = lop.TrangThaiDuyetDiem == 0 ? "Chưa chốt"
+        : (lop.TrangThaiDuyetDiem == 1 ? "Đã chốt, chờ CNHP"
+        : (lop.TrangThaiDuyetDiem == 2 ? "Chờ TBM duyệt"
+        : (lop.TrangThaiDuyetDiem == 3 ? "TBM đã duyệt" : "Đã công bố")));
+}
+
+<style>
+    /* ============ DESIGN TOKENS ============ */
+    .nd-root {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 26px 28px 60px;
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        color: var(--ink, #0F172A);
+        background: var(--bg, #F4F6FB);
+        min-height: 100%;
+    }
+
+    .nd-ico {
+        display: inline-flex;
+        width: 1em;
+        height: 1em;
+        vertical-align: -.15em;
+    }
+
+        .nd-ico svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+    .nd-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--brand, #2563EB);
+        margin: 0 0 6px;
+    }
+
+    .nd-h1 {
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: -.01em;
+        margin: 0;
+    }
+
+    .nd-meta {
+        font-size: 13px;
+        color: var(--muted, #94A3B8);
+        margin-top: 6px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .nd-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .nd-state {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .nd-spill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid #EEF2F7;
+        box-shadow: 0 1px 2px rgba(16,24,40,.04);
+    }
+
+        .nd-spill i {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .nd-spill.ok {
+            color: #166534;
+        }
+
+        .nd-spill.warn {
+            color: #92400E;
+        }
+
+        .nd-spill.blue {
+            color: #1E40AF;
+        }
+
+        .nd-spill.bad {
+            color: #991B1B;
+        }
+
+    .nd-subrow {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin: 14px 0 4px;
+    }
+
+    .nd-sub {
+        font-size: 13px;
+        color: var(--muted, #94A3B8);
+        margin: 0;
+    }
+
+    .nd-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .nd-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 10px;
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid transparent;
+        text-decoration: none;
+        transition: .15s;
+    }
+
+        .nd-btn .nd-ico {
+            font-size: 16px;
+        }
+
+    .nd-btn--primary {
+        background: #2563EB;
+        color: #fff;
+        box-shadow: 0 1px 2px rgba(37,99,235,.35);
+    }
+
+        .nd-btn--primary:hover {
+            background: #1D4ED8;
+        }
+
+    .nd-btn--woutline {
+        background: #fff;
+        border-color: #FCD34D;
+        color: #92400E;
+    }
+
+        .nd-btn--woutline:hover {
+            background: #FEF3C7;
+        }
+
+    .nd-btn--ghost {
+        background: transparent;
+        color: #475569;
+    }
+
+        .nd-btn--ghost:hover {
+            background: #F1F5F9;
+            color: #0F172A;
+        }
+
+    .nd-btn--green {
+        background: #DCFCE7;
+        color: #166534;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        margin-left: auto;
+    }
+
+        .nd-btn--green:hover {
+            background: #BBF7D0;
+        }
+
+    .nd-btn--import {
+        background: #EFF6FF;
+        color: #1D4ED8;
+        border-color: #BFDBFE;
+    }
+
+        .nd-btn--import:hover {
+            background: #DBEAFE;
+        }
+
+    .nd-btn[disabled] {
+        opacity: .5;
+        pointer-events: none;
+    }
+
+    .nd-bar {
+        position: sticky;
+        top: 64px;
+        z-index: 40;
+        background: #F4F6FB;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 0;
+        border-bottom: 1px solid #EEF2F7;
+        margin-bottom: 16px;
+    }
+
+    .nd-chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .nd-chip {
+        border: none;
+        background: transparent;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #475569;
+        padding: 7px 12px;
+        border-radius: 9px;
+        cursor: pointer;
+    }
+
+        .nd-chip:hover {
+            background: #E9EEF6;
+        }
+
+        .nd-chip.on {
+            background: #DBEAFE;
+            color: #1D4ED8;
+        }
+
+    .nd-barright {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .nd-search {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+        .nd-search .nd-ico {
+            position: absolute;
+            left: 10px;
+            color: #94A3B8;
+            font-size: 14px;
+            pointer-events: none;
+        }
+
+        .nd-search input {
+            height: 36px;
+            width: 210px;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            background: #fff;
+            font: inherit;
+            font-size: 12.5px;
+            padding: 0 10px 0 30px;
+        }
+
+            .nd-search input:focus {
+                outline: none;
+                border-color: #2563EB;
+                box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+            }
+
+    .nd-iconbtn {
+        width: 36px;
+        height: 36px;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        background: #fff;
+        color: #475569;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        font-size: 15px;
+    }
+
+        .nd-iconbtn:hover {
+            background: #F8FAFC;
+        }
+
+    .nd-prog {
+        min-width: 150px;
+    }
+
+    .nd-prog__t {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #166534;
+        margin-bottom: 4px;
+    }
+
+    .nd-prog__b {
+        height: 6px;
+        border-radius: 99px;
+        background: #E2E8F0;
+        overflow: hidden;
+    }
+
+        .nd-prog__b i {
+            display: block;
+            height: 100%;
+            background: #16A34A;
+            border-radius: 99px;
+            width: 0;
+            transition: width .25s;
+        }
+
+    .nd-seclabel {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 18px 0 10px;
+    }
+
+        .nd-seclabel b {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: #94A3B8;
+        }
+
+        .nd-seclabel span {
+            font-size: 11.5px;
+            color: #94A3B8;
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+    .nd-card {
+        background: #fff;
+        border: 1px solid #EEF2F7;
+        border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+        margin-bottom: 18px;
+        overflow: hidden;
+        scroll-margin-top: 130px;
+    }
+
+    .nd-card__hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 18px;
+        border-bottom: 1px solid #EEF2F7;
+    }
+
+        .nd-card__hd h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+    .nd-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: #F1F5F9;
+        color: #475569;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+        flex: none;
+    }
+
+    .nd-tag {
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #DBEAFE;
+        color: #1D4ED8;
+    }
+
+    .nd-tblwrap {
+        overflow-x: auto;
+    }
+
+    .nd-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 900px;
+    }
+
+    .nd-band th {
+        background: #F8FAFC;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: .07em;
+        text-transform: uppercase;
+        color: #94A3B8;
+        padding: 7px 12px;
+        text-align: left;
+    }
+
+        .nd-band th.b {
+            text-align: center;
+            background: #EFF6FF;
+            color: #1D4ED8;
+        }
+
+        .nd-band th.s {
+            text-align: center;
+            background: #EFF6FF;
+            color: #1D4ED8;
+        }
+
+    .nd-tbl thead tr.h th {
+        padding: 10px 12px;
+        border-bottom: 1px solid #EEF2F7;
+        font-size: 12px;
+        color: #475569;
+        text-align: center;
+        font-weight: 600;
+    }
+
+        .nd-tbl thead tr.h th.l {
+            text-align: left;
+        }
+
+    .nd-tc {
+        font-weight: 600;
+        color: #0F172A;
+        font-size: 12.5px;
+        line-height: 1.35;
+    }
+
+    .nd-tcsub {
+        font-size: 11px;
+        color: #94A3B8;
+        margin-top: 3px;
+    }
+
+    .nd-clo {
+        background: #F1F5F9;
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+        .nd-clo.gv {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+
+    .nd-tcact {
+        margin-top: 3px;
+    }
+
+        .nd-tcact button {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 11px;
+            color: #CBD5E1;
+            padding: 0 3px;
+        }
+
+            .nd-tcact button:hover {
+                color: #2563EB;
+            }
+
+    .nd-tbl tbody td {
+        padding: 11px 12px;
+        border-top: 1px solid #EEF2F7;
+        font-size: 13px;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .nd-compact .nd-tbl tbody td {
+        padding: 5px 12px;
+    }
+
+    .nd-compact .nd-inp {
+        height: 26px;
+    }
+
+    .nd-stt {
+        text-align: left !important;
+        white-space: nowrap;
+        color: #475569;
+    }
+
+    .nd-ma {
+        text-align: left !important;
+        font-variant-numeric: tabular-nums;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .nd-ten {
+        text-align: left !important;
+        font-weight: 500;
+    }
+
+    .nd-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 7px;
+        vertical-align: 1px;
+    }
+
+    .dot--ok {
+        background: #16A34A;
+    }
+
+    .dot--part {
+        background: #D97706;
+    }
+
+    .dot--none {
+        background: #CBD5E1;
+    }
+
+    .nd-inp {
+        width: 100%;
+        height: 34px;
+        border: 1px solid transparent;
+        background: transparent;
+        text-align: center;
+        font: inherit;
+        font-size: 13px;
+        border-radius: 8px;
+        color: #0F172A;
+    }
+
+        .nd-inp:hover {
+            border-color: #E2E8F0;
+        }
+
+        .nd-inp:focus {
+            outline: none;
+            border-color: #2563EB;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+        }
+
+        .nd-inp.over {
+            border-color: #DC2626;
+            background: #FEE2E2;
+        }
+
+        .nd-inp[disabled] {
+            background: #F8FAFC;
+            color: #94A3B8;
+        }
+
+    .nd-sum {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+        .nd-sum.ok {
+            color: #16A34A;
+        }
+
+    .nd-tbl tfoot td {
+        padding: 9px 12px;
+        border-top: 1px solid #EEF2F7;
+        font-size: 11.5px;
+        color: #94A3B8;
+    }
+
+    .nd-legend {
+        text-align: right;
+    }
+
+        .nd-legend .lg {
+            margin-left: 14px;
+            white-space: nowrap;
+        }
+
+    .nd-sumhd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-bottom: 1px solid #EEF2F7;
+    }
+
+        .nd-sumhd .sq {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #DBEAFE;
+            color: #1D4ED8;
+            display: grid;
+            place-items: center;
+            font-size: 16px;
+        }
+
+        .nd-sumhd b {
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+        }
+
+        .nd-sumhd span {
+            margin-left: auto;
+            font-size: 11.5px;
+            color: #94A3B8;
+        }
+
+    .col-gpa {
+        background: #EFF6FF;
+    }
+
+    th.col-gpa {
+        color: #1D4ED8 !important;
+        font-weight: 700 !important;
+    }
+
+    .nd-gpa {
+        font-weight: 800;
+        color: #2563EB;
+        font-size: 14px;
+    }
+
+    .nd-chu {
+        display: inline-flex;
+        min-width: 26px;
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 7px;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .chu-A {
+        background: #DCFCE7;
+        color: #166534;
+    }
+
+    .chu-B {
+        background: #DBEAFE;
+        color: #1D4ED8;
+    }
+
+    .chu-C {
+        background: #FEF3C7;
+        color: #92400E;
+    }
+
+    .chu-D {
+        background: #FEF3C7;
+        color: #92400E;
+    }
+
+    .chu-F {
+        background: #FEE2E2;
+        color: #991B1B;
+    }
+
+    .chu-x {
+        background: #F1F5F9;
+        color: #94A3B8;
+    }
+
+    .nd-sumfoot {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 18px;
+        border-top: 1px solid #EEF2F7;
+        font-size: 11.5px;
+        color: #94A3B8;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .nd-clogrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+    }
+
+    @@media (max-width: 1000px) {
+        .nd-clogrid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .nd-mini {
+        background: #fff;
+        border: 1px solid #EEF2F7;
+        border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+        overflow: hidden;
+    }
+
+    .nd-mini__hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 16px;
+        border-bottom: 1px solid #EEF2F7;
+    }
+
+        .nd-mini__hd .sq {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: #DBEAFE;
+            color: #1D4ED8;
+            display: grid;
+            place-items: center;
+            font-size: 15px;
+        }
+
+        .nd-mini__hd b {
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+
+        .nd-mini__hd .pill {
+            margin-left: auto;
+            font-size: 11px;
+            font-weight: 700;
+            background: #F1F5F9;
+            color: #475569;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+    .nd-mini table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .nd-mini th {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94A3B8;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        padding: 9px 14px;
+        text-align: left;
+        border-bottom: 1px solid #EEF2F7;
+    }
+
+    .nd-mini td {
+        font-size: 12.5px;
+        padding: 10px 14px;
+        border-top: 1px solid #EEF2F7;
+        color: #475569;
+    }
+
+        .nd-mini td.c {
+            text-align: center;
+        }
+
+    .nd-foot {
+        padding: 9px 14px;
+        font-size: 11px;
+        color: #94A3B8;
+        border-top: 1px solid #EEF2F7;
+    }
+
+    .nd-clo-link {
+        color: #2563EB;
+        font-weight: 700;
+    }
+
+    .nd-bar5 {
+        width: 64px;
+        height: 6px;
+        border-radius: 99px;
+        background: #E2E8F0;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 8px;
+        overflow: hidden;
+    }
+
+        .nd-bar5 i {
+            display: block;
+            height: 100%;
+            background: #16A34A;
+            border-radius: 99px;
+        }
+
+    .nd-dat {
+        background: #DCFCE7;
+        color: #166534;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+    }
+
+    .nd-kdat {
+        background: #FEE2E2;
+        color: #991B1B;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+    }
+
+    /* Modal Import */
+    .nd-import-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1060;
+        background: rgba(0,0,0,.5);
+        align-items: center;
+        justify-content: center;
+    }
+
+        .nd-import-modal.show {
+            display: flex;
+        }
+
+    .nd-import-box {
+        background: #fff;
+        border-radius: 14px;
+        padding: 24px;
+        max-width: 480px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    }
+
+        .nd-import-box h3 {
+            margin: 0 0 8px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .nd-import-box p {
+            margin: 0 0 16px;
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        .nd-import-box .file-wrap {
+            border: 2px dashed #DBEAFE;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            background: #EFF6FF;
+            margin-bottom: 16px;
+        }
+
+            .nd-import-box .file-wrap input[type="file"] {
+                display: none;
+            }
+
+            .nd-import-box .file-wrap label {
+                cursor: pointer;
+                color: #2563EB;
+                font-weight: 600;
+                font-size: 13px;
+            }
+
+            .nd-import-box .file-wrap .fname {
+                margin-top: 8px;
+                font-size: 12px;
+                color: #475569;
+                word-break: break-all;
+            }
+
+        .nd-import-box .btn-row {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+            .nd-import-box .btn-row button {
+                height: 36px;
+                padding: 0 16px;
+                border-radius: 8px;
+                font: inherit;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                border: 1px solid transparent;
+            }
+
+        .nd-import-box .btn-cancel {
+            background: #F1F5F9;
+            color: #475569;
+        }
+
+            .nd-import-box .btn-cancel:hover {
+                background: #E2E8F0;
+            }
+
+        .nd-import-box .btn-do {
+            background: #2563EB;
+            color: #fff;
+        }
+
+            .nd-import-box .btn-do:hover {
+                background: #1D4ED8;
+            }
+
+            .nd-import-box .btn-do:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+
+        .nd-import-box .msg {
+            margin-top: 12px;
+            font-size: 12.5px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: none;
+        }
+
+            .nd-import-box .msg.ok {
+                display: block;
+                background: #DCFCE7;
+                color: #166534;
+            }
+
+            .nd-import-box .msg.err {
+                display: block;
+                background: #FEE2E2;
+                color: #991B1B;
+            }
+
+    /* Modal Tiêu chí */
+    #modalTieuChi {
+        display: none;
+        z-index: 1050;
+    }
+
+        #modalTieuChi.show {
+            display: block !important;
+            opacity: 1 !important;
+        }
+
+    .modal-backdrop.tb-self {
+        position: fixed;
+        inset: 0;
+        z-index: 1040;
+        background: #000;
+        opacity: .5;
+    }
+</style>
+
+<div class="nd-root" id="ndRoot">
+
+    <!-- HEADER -->
+    <div class="nd-head">
+        <div>
+            <p class="nd-eyebrow">Bảng điểm &amp; chuẩn đầu ra</p>
+            <h1 class="nd-h1">Nhập điểm rubric — @lop.TenMonHoc</h1>
+            <div class="nd-meta">@lop.MaLopHP &nbsp;·&nbsp; @lop.HocKyNamHoc &nbsp;·&nbsp; sĩ số @lop.SiSo</div>
+        </div>
+        <div class="nd-state">
+            <span class="nd-spill @pillCT"><i></i>Cấu trúc: @lop.TrangThaiCauTruc</span>
+            <span class="nd-spill @pillDiemCls"><i></i>Điểm: @pillDiemLbl</span>
+        </div>
+    </div>
+
+    <div class="nd-subrow">
+        <p class="nd-sub">Nhập điểm theo tiêu chí rubric. Điểm tổng kết và CLO được tính tự động.</p>
+        <div class="nd-actions">
+            @if (lop.ChoPhepNhapDiem)
+            {
+                <button class="nd-btn nd-btn--primary" id="btnLuuTatCa">@Ico("save") Lưu tất cả</button>
+                <button class="nd-btn nd-btn--woutline" id="btnChotDiem">@Ico("lock") Chốt điểm gửi CNHP</button>
+                <button class="nd-btn nd-btn--import" id="btnImport">@Ico("upload") Import Excel</button>
+            }
+            <a class="nd-btn nd-btn--ghost" href="@Url.Action("XuatExcel", new { area = "GiangVien", lopHocPhanId = lop.LopHocPhanId })">@Ico("download") Xuất Excel</a>
+            <a class="nd-btn nd-btn--ghost" href="@Url.Action("ThietKeTemplate", new { area = "GiangVien", lopHocPhanId = lop.LopHocPhanId })">@Ico("book") Rubric</a>
+            <a class="nd-btn nd-btn--ghost" href="@Url.Action("Index", "GiangVien", new { area = "GiangVien" })">@Ico("back") Quay lại</a>
+        </div>
+    </div>
+
+    @if (!lop.ChoPhepNhapDiem)
+    {
+        <div class="alert alert-warning" style="margin:6px 0 0">
+            <b>Lớp đang khóa nhập điểm.</b> Chỉ mở khi cấu trúc = <b>DaDuyet</b> và điểm chưa chốt/công bố.
+        </div>
+    }
+
+    <!-- STICKY TOOLBAR -->
+    <div class="nd-bar">
+        <div class="nd-chips" id="ndChips"></div>
+        <div class="nd-barright">
+            <label class="nd-search">
+                <span class="nd-ico">@Ico("search")</span>
+                <input type="text" id="ndSearch" placeholder="Tìm MSSV / tên…" autocomplete="off" />
+            </label>
+            <button class="nd-iconbtn" id="ndDensity" title="Đổi mật độ dòng">@Ico("rows")</button>
+            @* Ẩn tiến độ "x/y SV đã nhập đủ": ô 0 mặc định vẫn tính là đã nhập nên con số dễ gây hiểu lầm *@
+            <div class="nd-prog" style="display:none">
+                <div class="nd-prog__t" id="ndProgT">0/@lop.SiSo SV đã nhập đủ</div>
+                <div class="nd-prog__b"><i id="ndProgB"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ĐIỂM THÀNH PHẦN -->
+    <div class="nd-seclabel"><b>Điểm thành phần</b><span>@Ico("info") Nhấn vào ô để nhập điểm</span></div>
+    <div id="ndExams"><i>Đang tải…</i></div>
+
+    <!-- TỔNG KẾT -->
+    <section class="nd-card" id="sec-tongket" style="scroll-margin-top:130px">
+        <div class="nd-sumhd">
+            <span class="sq">@Ico("chart")</span><b>Tổng kết học phần</b>
+            <span>✓ Tự động tính</span>
+        </div>
+        <div class="nd-tblwrap">
+            <table class="nd-tbl" style="min-width:760px">
+                <thead>
+                    <tr class="h">
+                        <th class="l" style="width:56px">STT</th>
+                        <th class="l" style="width:110px">MSSV</th>
+                        <th class="l" style="width:180px">Họ tên</th>
+                        <th id="thQT">Quá trình</th>
+                        <th id="thCK">Cuối kỳ</th>
+                        <th class="col-gpa" style="width:110px">GPA</th>
+                        <th style="width:70px">Chữ</th>
+                    </tr>
+                </thead>
+                <tbody id="ndSumBody"></tbody>
+            </table>
+        </div>
+        <div class="nd-sumfoot">
+            <span id="ndCongThuc">GPA = Quá trình × 50% + Cuối kỳ × 50%</span>
+            <span>Thang điểm 10</span>
+        </div>
+    </section>
+
+    <!-- CLO -->
+    <div class="nd-seclabel" id="sec-clo" style="scroll-margin-top:130px">
+        <b>Chuẩn đầu ra học phần</b>
+        <span>@Ico("info") tự tính từ ô điểm phía trên</span>
+    </div>
+    <div class="nd-clogrid">
+        <div class="nd-mini">
+            <div class="nd-mini__hd"><span class="sq">@Ico("users")</span><b>03B — Điểm TB CLO / sinh viên</b></div>
+            <div id="bang03B"></div>
+            <div class="nd-foot">Điểm CLO được quy đổi về thang 10</div>
+        </div>
+        <div class="nd-mini">
+            <div class="nd-mini__hd"><span class="sq">@Ico("chart")</span><b>5B — Thống kê CLO</b><span class="pill" id="ndNguong">Ngưỡng đạt ≥ 40%</span></div>
+            <div id="bang5B"></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL IMPORT EXCEL -->
+<div class="nd-import-modal" id="modalImport">
+    <div class="nd-import-box">
+        <h3>📥 Import điểm từ Excel</h3>
+        <p>Chọn file Excel đã xuất từ hệ thống (có sheet <b>_MAP</b> ẩn) để khôi phục điểm đang sửa dở. Dữ liệu hiện tại trên web sẽ được <b>ghi đè</b> theo file.</p>
+        <div class="file-wrap">
+            <label for="fileImport">
+                <span class="nd-ico" style="font-size:24px">@Ico("upload")</span>
+                <span style="margin-top:6px; display:block">Chọn file .xlsx</span>
+            </label>
+            <input type="file" id="fileImport" accept=".xlsx,.xls" />
+            <div class="fname" id="fnameImport">Chưa chọn file</div>
+        </div>
+        <div class="btn-row">
+            <button class="btn-cancel" id="btnCancelImport">Hủy</button>
+            <button class="btn-do" id="btnDoImport" disabled>Import</button>
+        </div>
+        <div class="msg" id="msgImport"></div>
+    </div>
+</div>
+
+<!-- MODAL TIÊU CHÍ -->
+<div class="modal" id="modalTieuChi" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close modal-close" title="Đóng">&times;</button>
+                <h4 class="modal-title" id="mcTitle">Thêm tiêu chí</h4>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="mcTieuChiId" />
+                <input type="hidden" id="mcBaiId" />
+                <div class="form-group">
+                    <label>Tên tiêu chí *</label>
+                    <input type="text" class="form-control" id="mcTen" maxlength="200" placeholder="VD: Khả năng tối ưu thuật toán" />
+                </div>
+                <div class="row">
+                    <div class="col-sm-4 form-group">
+                        <label>Điểm tối đa *</label>
+                        <input type="number" class="form-control" id="mcMax" step="0.25" min="0.25" value="1" />
+                    </div>
+                    <div class="col-sm-4 form-group">
+                        <label>CLO đánh giá</label>
+                        <select class="form-control" id="mcCLO"><option value="">— không gắn CLO —</option></select>
+                    </div>
+                    <div class="col-sm-4 form-group">
+                        <label>Mức NL (1–5)</label>
+                        <select class="form-control" id="mcMuc">
+                            <option value="">—</option>
+                            <option>1</option>
+                            <option>2</option>
+                            <option>3</option>
+                            <option>4</option>
+                            <option>5</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="alert alert-info" style="font-size:12px;margin-bottom:0">
+                    ℹ️ Tiêu chí thêm được đánh dấu <b>GV</b>, ghi lịch sử cấu trúc (phiên bản +1).
+                    Tổng điểm tối đa của bài <b>không bắt buộc = 10</b> — hệ thống tự quy đổi Σ/10.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default modal-close">Hủy</button>
+                <button class="btn btn-primary" id="mcLuu">Lưu tiêu chí</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+var LOP_ID  = @lop.LopHocPhanId;
+var MO_NHAP = @(lop.ChoPhepNhapDiem ? "true" : "false");
+var CT = [], SVS = [], CLO_DS = [], PENDING = {};
+var GPA_MAP = {}; // ✅ FIX #2: Lưu trữ GPA để render03B dùng, tránh cào DOM
+
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function moModal(id){ $('#' + id).addClass('show').css('display','block'); if (!$('.modal-backdrop.tb-self').length) $('body').append('<div class="modal-backdrop tb-self"></div>'); $('body').css('overflow','hidden'); }
+function dongModal(id){ $('#' + id).removeClass('show').css('display','none'); $('.modal-backdrop.tb-self').remove(); $('body').css('overflow',''); }
+$(document).on('click', '.modal-close', function(){ dongModal('modalTieuChi'); });
+$(document).on('click', '.modal-backdrop.tb-self', function(){ dongModal('modalTieuChi'); });
+$(document).on('keydown', function(e){ if (e.key === 'Escape') { dongModal('modalTieuChi'); dongImport(); } });
+
+function loadBang(){
+    gv.get('@Url.Action("LayBangDiem", new { area = "GiangVien" })', { lopHocPhanId: LOP_ID })
+      .done(function(r){ if (!r.success) { alert(r.message); return; } renderBang(r.data); })
+      .fail(gv.baoLoi);
+}
+function findDS(bang, svId){ var d = null; (bang.DS || []).forEach(function(x){ if (x.SinhVienId === svId) { d = x; } }); return d; }
+
+function renderBang(bang){
+    SVS = bang.SinhViens || []; CT = bang.CauTruc || []; CLO_DS = bang.DanhSachCLO || [];
+    var chips = '';
+    CT.forEach(function(b){ chips += '<button class="nd-chip" data-target="sec-bai-' + b.BaiKiemTraId + '">' + esc(b.TenBaiKiemTra) + ' ' + b.TiLePhanTram + '%</button>'; });
+    chips += '<button class="nd-chip" data-target="sec-tongket">Tổng kết</button>';
+    chips += '<button class="nd-chip" data-target="sec-clo">CLO 03B/5B</button>';
+    $('#ndChips').html(chips).find('.nd-chip').first().addClass('on');
+
+    var wQT = 0, wCK = 0;
+    CT.forEach(function(b){ if (laBaiCK(b)) { wCK += (+b.TiLePhanTram || 0); } else { wQT += (+b.TiLePhanTram || 0); } });
+    $('#thQT').html('Quá trình <span style="color:#94A3B8;font-weight:600">' + wQT + '%</span>');
+    $('#thCK').html('Cuối kỳ <span style="color:#94A3B8;font-weight:600">' + wCK + '%</span>');
+    $('#ndCongThuc').text('GPA = Quá trình × ' + wQT + '% + Cuối kỳ × ' + wCK + '%');
+
+    var html = '';
+    CT.forEach(function(b, idx){
+        var sumMax = 0; b.TieuChi.forEach(function(t){ sumMax += (+t.DiemToiDa || 0); });
+        var sua = MO_NHAP && !b.ThiTapTrung; // bài thi tập trung: điểm do BCN công bố, không nhập tay
+        html += '<section class="nd-card" id="sec-bai-' + b.BaiKiemTraId + '">'
+             +  '<div class="nd-card__hd"><span class="nd-num">' + pad2(idx + 1) + '</span><h3>' + esc(b.TenBaiKiemTra) + '</h3>'
+             +  '<span class="nd-tag">' + b.TiLePhanTram + '%</span>'
+             +  (b.ThiTapTrung ? '<span class="nd-tag">Thi tập trung · điểm do BCN Khoa công bố, không nhập tay</span>' : '')
+             // Tiêu chí lấy từ đề cương (Template gốc do CNHP soạn): giảng viên không thêm/sửa/xóa ở đây
+             +  '</div><div class="nd-tblwrap"><table class="nd-tbl"><thead>'
+             +  '<tr class="nd-band"><th colspan="3">Thông tin sinh viên</th><th class="b" colspan="' + Math.max(b.TieuChi.length, 1) + '">' + esc(b.TenNhom || '') + '</th><th class="s">Điểm</th></tr>'
+             +  '<tr class="h"><th class="l" style="width:56px">STT</th><th class="l" style="width:110px">MSSV</th><th class="l" style="width:170px">Họ tên</th>';
+        b.TieuChi.forEach(function(t){
+            html += '<th><div class="nd-tc">' + esc(t.TenTieuChi) + '</div>'
+                 +  '<div class="nd-tcsub">/' + t.DiemToiDa + (t.MaCLO ? ' <span class="nd-clo">' + esc(t.MaCLO) + '</span>' : '')
+                 +  (t.Nguon === 'GV' ? ' <span class="nd-clo gv">GV</span>' : '') + '</div>'
+                 +  '</th>';
+        });
+        html += '<th style="width:86px">Σ/10</th></tr></thead><tbody>';
+        SVS.forEach(function(sv, i){
+            var d = findDS(bang, sv.SinhVienId);
+            html += '<tr data-sv="' + sv.SinhVienId + '" data-ma="' + esc(sv.MaSV).toLowerCase() + '" data-ten="' + esc(sv.HoTen).toLowerCase() + '">'
+                 +  '<td class="nd-stt"><span class="nd-dot dot--none"></span>' + (i + 1) + '</td>'
+                 +  '<td class="nd-ma">' + esc(sv.MaSV) + '</td><td class="nd-ten">' + esc(sv.HoTen) + '</td>';
+            b.TieuChi.forEach(function(t){
+                var v = sua ? '0' : '';   // ô chưa nhập mặc định 0 điểm (bài thi tập trung giữ trống: điểm do BCN công bố)
+                if (d && d.ChiTiet) { d.ChiTiet.forEach(function(c){ if (c.TieuChiId === t.TieuChiId && c.DiemDat != null) { v = c.DiemDat; } }); }
+                if (PENDING[sv.SinhVienId] && PENDING[sv.SinhVienId][t.TieuChiId] != null) { v = PENDING[sv.SinhVienId][t.TieuChiId]; }
+                html += '<td><input type="number" step="0.25" min="0" max="' + t.DiemToiDa + '" class="nd-inp" data-sv="' + sv.SinhVienId
+                     +  '" data-tc="' + t.TieuChiId + '" data-max="' + t.DiemToiDa + '" value="' + v + '" ' + (sua ? '' : 'disabled') + '></td>';
+            });
+            html += '<td class="nd-sum">—</td></tr>';
+        });
+        html += '</tbody><tfoot><tr><td colspan="3">' + b.TieuChi.length + ' tiêu chí · Σmax ' + (sumMax % 1 === 0 ? sumMax : sumMax.toFixed(2)) + '</td>'
+             +  '<td colspan="' + (b.TieuChi.length + 1) + '" class="nd-legend">'
+             +  '<span class="lg"><i class="nd-dot dot--ok"></i>Đã nhập đủ</span>'
+             +  '<span class="lg"><i class="nd-dot dot--part"></i>Chưa nhập đủ</span>'
+             +  '<span class="lg"><i class="nd-dot dot--none"></i>Chưa nhập</span></td></tr></tfoot></table></div></section>';
+    });
+    $('#ndExams').html(html);
+
+    var sh = '';
+    SVS.forEach(function(sv, i){
+        sh += '<tr data-sv="' + sv.SinhVienId + '" data-ma="' + esc(sv.MaSV).toLowerCase() + '" data-ten="' + esc(sv.HoTen).toLowerCase() + '">'
+           +  '<td class="nd-stt"><span class="nd-dot dot--none"></span>' + (i + 1) + '</td>'
+           +  '<td class="nd-ma">' + esc(sv.MaSV) + '</td><td class="nd-ten">' + esc(sv.HoTen) + '</td>'
+           +  '<td class="qt-val">—</td><td class="ck-val">—</td>'
+           +  '<td class="col-gpa nd-gpa gpa-val">—</td><td class="chu-val"><span class="nd-chu chu-x">–</span></td></tr>';
+    });
+    $('#ndSumBody').html(sh);
+
+    // Reset GPA_MAP trước khi tính lại
+    GPA_MAP = {};
+    SVS.forEach(function(sv){ tinhTongKet(sv.SinhVienId); });
+    capNhatTienDo();
+    tinhCLOClient();
+    apDungTimKiem();
+}
+
+function laBaiCK(b){
+    // Nhóm của bài quyết định (CaNhan có thể nằm ở QUÁ TRÌNH hoặc CUỐI KỲ); chỉ đoán theo loại khi thiếu tên nhóm
+    var nhom = (b.TenNhom || '').toUpperCase();
+    if (nhom) return nhom.indexOf('CUỐI KỲ') >= 0;
+    return ['CaNhan', 'CuoiKy', 'DoAnCuoiKy', 'ThiTapTrung'].indexOf(b.LoaiBaiKiemTra || '') >= 0;
+}
+function chuHe10(g){ return g >= 8.5 ? 'A' : g >= 7 ? 'B' : g >= 5.5 ? 'C' : g >= 4 ? 'D' : 'F'; }
+
+function tinhTongKet(svId){
+    var qtS = 0, qtW = 0, ckS = 0, ckW = 0;
+    var hasScore = false;
+
+    CT.forEach(function(b){
+        var $row = $('#sec-bai-' + b.BaiKiemTraId + ' tr[data-sv="' + svId + '"]');
+        if (!$row.length) { return; }
+        var sum = 0, max = 0, nhap = 0, tong = 0;
+        $row.find('.nd-inp').each(function(){
+            var v = parseFloat($(this).val()); tong++;
+            max += parseFloat($(this).data('max')) || 0;
+            if (!isNaN(v)) { sum += v; nhap++; }
+        });
+        var he = (nhap > 0 && max > 0) ? sum / max * 10 : null;
+        var du = (tong > 0 && nhap === tong);
+
+        $row.find('.nd-sum').toggleClass('ok', du).text(he == null ? '—' : he.toFixed(2));
+        var $dot = $row.find('.nd-dot');
+        $dot.removeClass('dot--ok dot--part dot--none').addClass(nhap === 0 ? 'dot--none' : (du ? 'dot--ok' : 'dot--part'));
+
+        if (he != null) {
+            hasScore = true;
+            if (laBaiCK(b)) { ckS += he * b.TiLePhanTram; ckW += b.TiLePhanTram; }
+            else            { qtS += he * b.TiLePhanTram; qtW += b.TiLePhanTram; }
+        }
+    });
+
+    var $tk = $('#ndSumBody tr[data-sv="' + svId + '"]');
+    var qt = qtW > 0 ? qtS / qtW : null, ck = ckW > 0 ? ckS / ckW : null;
+    var gpa = (qtS + ckS) / 100;
+
+    $tk.find('.qt-val').text(qt == null ? '—' : qt.toFixed(2));
+    $tk.find('.ck-val').text(ck == null ? '—' : ck.toFixed(2));
+    $tk.find('.gpa-val').text(hasScore ? gpa.toFixed(2) : '—');
+
+    var ch = hasScore ? chuHe10(gpa) : null;
+    $tk.find('.chu-val').html('<span class="nd-chu ' + (ch ? 'chu-' + ch : 'chu-x') + '">' + (ch || '–') + '</span>');
+    $tk.find('.nd-dot').removeClass('dot--ok dot--part dot--none').addClass(hasScore ? 'dot--ok' : 'dot--none');
+
+    // ✅ Lưu GPA vào biến toàn cục để render03B dùng
+    GPA_MAP[svId] = hasScore ? gpa.toFixed(2) : '—';
+}
+
+function capNhatTienDo(){
+    var du = 0;
+    SVS.forEach(function(sv){
+        var ok = true, co = false;
+        $('.nd-inp[data-sv="' + sv.SinhVienId + '"]').each(function(){
+            co = true;
+            if ($(this).val() === '') { ok = false; }
+        });
+        if (co && ok) { du++; }
+    });
+    $('#ndProgT').text(du + '/' + SVS.length + ' SV đã nhập đủ');
+    $('#ndProgB').css('width', (SVS.length ? Math.round(du * 100 / SVS.length) : 0) + '%');
+}
+
+function bomBangDiemHienTai(){
+    var m = {};
+    $('.nd-inp').each(function(){
+        var sv = $(this).data('sv'), tc = $(this).data('tc'), v = $(this).val();
+        if (!m[sv]) { m[sv] = {}; }
+        m[sv][tc] = (v === '') ? null : parseFloat(v);
+    });
+    return m;
+}
+function layDanhSachCLOTuCauTruc(){
+    var clos = [];
+    CT.forEach(function(b){ b.TieuChi.forEach(function(t){
+        if (!t.MaCLO) { return; }
+        var co = false;
+        for (var i = 0; i < clos.length; i++) { if (clos[i].ma === t.MaCLO) { co = true; break; } }
+        if (!co) { clos.push({ ma: t.MaCLO, nguong: t.NguongDatPhanTram || 40 }); }
+    }); });
+    clos.sort(function(a, b){ return a.ma < b.ma ? -1 : 1; });
+    return clos;
+}
+function tinhCLOClient(){
+    var clos = layDanhSachCLOTuCauTruc();
+    var bd = bomBangDiemHienTai();
+    var kq = {};
+    SVS.forEach(function(sv){
+        kq[sv.SinhVienId] = {};
+        var m = bd[sv.SinhVienId] || {};
+        clos.forEach(function(c){
+            var tu = 0, mau = 0;
+            CT.forEach(function(b){
+                if ((b.LoaiBaiKiemTra || '') === 'ChuyenCan') { return; }   // chuyên cần không đánh giá CLO (QĐ 5396)
+                var sd = 0, sm = 0, co = false;
+                b.TieuChi.forEach(function(t){
+                    if (t.MaCLO !== c.ma) { return; }
+                    var v = m[t.TieuChiId];
+                    if (v != null && !isNaN(v)) { sd += v; sm += (+t.DiemToiDa || 0); co = true; }
+                });
+                if (co && sm > 0) { tu += (sd / sm * 10) * b.TiLePhanTram; mau += b.TiLePhanTram; }
+            });
+            kq[sv.SinhVienId][c.ma] = mau > 0 ? Math.round(tu / mau * 100) / 100 : null;
+        });
+    });
+    render03B(clos, kq);
+    render5B(clos, kq);
+}
+
+function render03B(clos, kq){
+    var h = '<table><thead><tr><th>Họ tên</th>';
+    clos.forEach(function(c){ h += '<th class="c">' + esc(c.ma) + '</th>'; });
+    h += '<th class="c col-gpa">GPA</th></tr></thead><tbody>';
+    if (!clos.length) { h += '<tr><td colspan="2" style="text-align:center;color:#94A3B8">Chưa có tiêu chí gắn CLO.</td></tr>'; }
+    SVS.forEach(function(sv){
+        h += '<tr data-sv="' + sv.SinhVienId + '" data-ma="' + esc(sv.MaSV).toLowerCase() + '" data-ten="' + esc(sv.HoTen).toLowerCase() + '"><td>' + esc(sv.HoTen) + '</td>';
+        clos.forEach(function(c){
+            var v = kq[sv.SinhVienId][c.ma];
+            h += '<td class="c">' + (v == null ? '—' : v.toFixed(2)) + '</td>';
+        });
+        var g = GPA_MAP[sv.SinhVienId] || '—';
+        h += '<td class="c col-gpa nd-gpa">' + g + '</td></tr>';
+    });
+    $('#bang03B').html(h + '</tbody></table>');
+}
+
+function render5B(clos, kq){
+    var minN = 999; clos.forEach(function(c){ if (c.nguong < minN) { minN = c.nguong; } });
+    $('#ndNguong').text('Ngưỡng đạt ≥ ' + (clos.length ? minN : 40) + '%');
+    var h = '<table><thead><tr><th style="width:70px">CLO</th><th class="c">Ngưỡng</th><th class="c">SV đạt</th><th style="width:130px">Tỷ lệ</th><th class="c">Kết luận</th></tr></thead><tbody>';
+    if (!clos.length) { h += '<tr><td colspan="5" style="text-align:center;color:#94A3B8">Chưa có dữ liệu thống kê.</td></tr>'; }
+    clos.forEach(function(c){
+        var tong = 0, dat = 0;
+        SVS.forEach(function(sv){
+            var v = kq[sv.SinhVienId][c.ma];
+            if (v == null) { return; }
+            tong++;
+            if (v >= c.nguong / 10) { dat++; }
+        });
+        var tyLe = tong > 0 ? Math.round(dat * 1000 / tong) / 10 : 0;
+        h += '<tr><td class="nd-clo-link">' + esc(c.ma) + '</td><td class="c">' + (c.nguong / 10).toFixed(1) + '</td>'
+          +  '<td class="c">' + dat + '/' + tong + '</td>'
+          +  '<td><span class="nd-bar5"><i style="width:' + tyLe + '%"></i></span>' + tyLe.toFixed(0) + '%</td>'
+          +  '<td class="c">' + (tong === 0 ? '<span class="nd-chu chu-x">–</span>' : (tyLe >= 60 ? '<span class="nd-dat">ĐẠT</span>' : '<span class="nd-kdat">KHÔNG ĐẠT</span>')) + '</td></tr>';
+    });
+    $('#bang5B').html(h + '</tbody></table>');
+}
+
+$(document).on('input', '.nd-inp', function(){
+    var $i = $(this), v = parseFloat($i.val()), max = parseFloat($i.data('max'));
+    $i.toggleClass('over', !isNaN(v) && (v < 0 || v > max));
+    if (!PENDING[$i.data('sv')]) { PENDING[$i.data('sv')] = {}; }
+    PENDING[$i.data('sv')][$i.data('tc')] = $i.val() === '' ? null : v;
+    tinhTongKet($i.data('sv'));
+    capNhatTienDo();
+    tinhCLOClient();
+});
+
+$(document).on('click', '.nd-chip', function(){
+    $('.nd-chip').removeClass('on'); $(this).addClass('on');
+    var el = document.getElementById($(this).data('target'));
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+});
+$(window).on('scroll', function(){
+    var y = window.scrollY + 150, cur = null;
+    $('.nd-chip').each(function(){
+        var el = document.getElementById($(this).data('target'));
+        if (el && el.offsetTop <= y) { cur = $(this); }
+    });
+    if (cur) { $('.nd-chip').removeClass('on'); cur.addClass('on'); }
+});
+function apDungTimKiem(){
+    var q = ($('#ndSearch').val() || '').trim().toLowerCase();
+    $('tr[data-sv]').each(function(){
+        var ok = !q || ($(this).data('ma') || '').indexOf(q) >= 0 || ($(this).data('ten') || '').indexOf(q) >= 0;
+        $(this).toggle(ok);
+    });
+}
+$('#ndSearch').on('input', apDungTimKiem);
+$('#ndDensity').on('click', function(){ $('#ndRoot').toggleClass('nd-compact'); });
+
+/* CRUD tiêu chí */
+function napCLOSelect(cloId){
+    $('#mcCLO').html('<option value="">— không gắn CLO —</option>' +
+        CLO_DS.map(function(c){ return '<option value="' + c.CLOId + '"' + (c.CLOId === cloId ? ' selected' : '') + '>' + esc(c.MaCLO) + '</option>'; }).join(''));
+}
+function docPending(){
+    $('.nd-inp').each(function(){
+        var $i = $(this), v = $i.val();
+        if (!PENDING[$i.data('sv')]) { PENDING[$i.data('sv')] = {}; }
+        PENDING[$i.data('sv')][$i.data('tc')] = (v === '') ? null : parseFloat(v);
+    });
+}
+$(document).on('click', '.btn-them-tc', function(){
+    $('#mcTitle').text('Thêm tiêu chí mới'); $('#mcTieuChiId').val(''); $('#mcBaiId').val($(this).data('bai'));
+    $('#mcTen').val(''); $('#mcMax').val(1); $('#mcMuc').val('');
+    napCLOSelect(null); moModal('modalTieuChi');
+    setTimeout(function(){ $('#mcTen').focus(); }, 300);
+});
+$(document).on('click', '.btn-sua-tc', function(){
+    var tc = $(this).data('tc'), bai = null, t = null;
+    CT.forEach(function(b){ b.TieuChi.forEach(function(x){ if (x.TieuChiId === tc) { bai = b; t = x; } }); });
+    if (!t) { return; }
+    $('#mcTitle').text('Sửa tiêu chí'); $('#mcTieuChiId').val(tc); $('#mcBaiId').val(bai.BaiKiemTraId);
+    $('#mcTen').val(t.TenTieuChi); $('#mcMax').val(t.DiemToiDa); $('#mcMuc').val(t.MucNangLuc || '');
+    napCLOSelect(null);
+    var clo = null; CLO_DS.forEach(function(c){ if (c.MaCLO === t.MaCLO) { clo = c; } });
+    $('#mcCLO').val(clo ? clo.CLOId : '');
+    moModal('modalTieuChi');
+});
+$(document).on('click', '.btn-xoa-tc', function(){
+    var tc = $(this).data('tc');
+    if (!confirm('Xóa tiêu chí này? (Chỉ xóa được khi chưa có điểm sinh viên.)')) { return; }
+    gv.post('@Url.Action("XoaTieuChi", new { area = "GiangVien" })', { tieuChiId: tc })
+      .done(function(r){ alert(r.message); if (r.success) { docPending(); loadBang(); } })
+      .fail(gv.baoLoi);
+});
+$('#mcLuu').click(function(){
+    var req = {
+        TieuChiId: $('#mcTieuChiId').val() ? parseInt($('#mcTieuChiId').val(), 10) : null,
+        BaiKiemTraId: parseInt($('#mcBaiId').val(), 10),
+        TenTieuChi: $('#mcTen').val(),
+        DiemToiDa: parseFloat($('#mcMax').val()) || 0,
+        CLOId: $('#mcCLO').val() ? parseInt($('#mcCLO').val(), 10) : null,
+        MucNangLuc: $('#mcMuc').val() ? parseInt($('#mcMuc').val(), 10) : null
+    };
+    if (!req.TenTieuChi || !req.TenTieuChi.trim()) { alert('Nhập tên tiêu chí.'); return; }
+    if (!(req.DiemToiDa > 0)) { alert('Điểm tối đa phải > 0.'); return; }
+    var url = req.TieuChiId ? '@Url.Action("SuaTieuChi", new { area = "GiangVien" })'
+                            : '@Url.Action("ThemTieuChi", new { area = "GiangVien" })';
+    gv.post(url, req)
+      .done(function(r){ alert(r.message); if (r.success) { dongModal('modalTieuChi'); docPending(); loadBang(); } })
+      .fail(gv.baoLoi);
+});
+
+function thuThapDiem(){
+    var map = {};
+    $('.nd-inp').each(function(){
+        var v = $(this).val(), sv = $(this).data('sv'), tc = $(this).data('tc');
+        if (v === '' || this.disabled) { return; } // ô khóa (thi tập trung) không gửi lên
+        // Chỉ gửi ô đã sửa: ô 0 mặc định chưa lưu thì khi chốt hệ thống tự ghi 0 (gửi hết sẽ vượt giới hạn JSON của ASP.NET)
+        if (!(PENDING[sv] && tc in PENDING[sv])) { return; }
+        var d = parseFloat(v), max = parseFloat($(this).data('max'));
+        if (isNaN(d) || d < 0 || d > max) { throw 'Điểm tiêu chí ' + $(this).data('tc') + ' của SV ' + sv + ' vượt khoảng 0–' + max + '.'; }
+        if (!map[sv]) { map[sv] = { LopHocPhanId: LOP_ID, SinhVienId: sv, DiemThanhPhan: [] }; }
+        map[sv].DiemThanhPhan.push({ TieuChiId: $(this).data('tc'), DiemDat: d });
+    });
+    var ds = []; for (var k in map) { ds.push(map[k]); }
+    return ds;
+}
+$('#btnLuuTatCa').click(function(){
+    var ds;
+    try { ds = thuThapDiem(); } catch (e) { alert(e); return; }
+    if (!ds.length) { alert('Chưa có ô điểm nào được sửa.'); return; }
+    // Gửi từng đợt 20 sinh viên để mỗi yêu cầu nằm trong giới hạn JSON của ASP.NET (1000 phần tử)
+    var dot = [], i, url = '@Url.Action("LuuNhieuDiem", new { area = "GiangVien" })';
+    for (i = 0; i < ds.length; i += 20) { dot.push(ds.slice(i, i + 20)); }
+    var $b = $(this).prop('disabled', true), soSV = 0;
+    (function guiDot(k){
+        if (k >= dot.length) {
+            $b.prop('disabled', false); PENDING = {};
+            alert('Đã lưu điểm của ' + soSV + ' sinh viên.'); loadBang(); return;
+        }
+        gv.post(url, dot[k])
+          .done(function(r){
+              if (!r.success) { $b.prop('disabled', false); alert(r.message); loadBang(); return; }
+              soSV += dot[k].length; guiDot(k + 1);
+          })
+          .fail(function(x){ $b.prop('disabled', false); gv.baoLoi(x); });
+    })(0);
+});
+$('#btnChotDiem').click(function(){
+    if (!confirm('Chốt toàn bộ điểm của lớp và gửi CNHP tổng hợp? Thao tác này khóa nhập; muốn sửa lại phải xin CNHP mở lại.')) { return; }
+    gv.post('@Url.Action("ChotDiem", new { area = "GiangVien" })', { lopHocPhanId: LOP_ID })
+      .done(function(r){ alert(r.message); if (r.success) { location.reload(); } })
+      .fail(gv.baoLoi);
+});
+
+/* ===== IMPORT EXCEL ===== */
+function moImport(){ $('#modalImport').addClass('show'); $('#fileImport').val(''); $('#fnameImport').text('Chưa chọn file'); $('#btnDoImport').prop('disabled', true); $('#msgImport').removeClass('ok err').hide(); }
+function dongImport(){ $('#modalImport').removeClass('show'); }
+$('#btnImport').on('click', moImport);
+$('#btnCancelImport').on('click', dongImport);
+$('#modalImport').on('click', function(e){ if (e.target === this) { dongImport(); } });
+$('#fileImport').on('change', function(){
+    var f = this.files[0];
+    if (f) {
+        $('#fnameImport').text(f.name + ' (' + (f.size / 1024).toFixed(1) + ' KB)');
+        $('#btnDoImport').prop('disabled', false);
+    } else {
+        $('#fnameImport').text('Chưa chọn file');
+        $('#btnDoImport').prop('disabled', true);
+    }
+});
+$('#btnDoImport').on('click', function(){
+    var f = $('#fileImport')[0].files[0];
+    if (!f) { alert('Chọn file Excel trước.'); return; }
+    var fd = new FormData();
+    fd.append('file', f);
+    fd.append('lopHocPhanId', LOP_ID);
+    $('#btnDoImport').prop('disabled', true).text('Đang import…');
+    $('#msgImport').removeClass('ok err').hide();
+    $.ajax({
+        url: '@Url.Action("NhapExcel", new { area = "GiangVien" })',
+        type: 'POST',
+        data: fd,
+        processData: false,
+        contentType: false,
+        success: function(r){
+            $('#btnDoImport').text('Import');
+            if (r && r.success) {
+                $('#msgImport').addClass('ok').text((r.message || 'Import thành công. Đang tải lại…'));
+                PENDING = {};
+                setTimeout(function(){ loadBang(); dongImport(); }, 800);
+            } else {
+                $('#msgImport').addClass('err').text((r && r.message ? r.message : 'Import thất bại.'));
+                $('#btnDoImport').prop('disabled', false);
+            }
+        },
+        error: function(xhr){
+            $('#btnDoImport').text('Import');
+            var msg = 'Lỗi hệ thống.';
+            try { var j = JSON.parse(xhr.responseText); if (j.message) { msg = j.message; } } catch(e){}
+            $('#msgImport').addClass('err').text('❌ ' + msg);
+        }
+    });
+});
+
+loadBang();
+    </script>
+}
+
+@functions {
+    static System.Web.HtmlString Ico(string n)
+    {
+        string p = "";
+        if (n == "save")
+        {
+            p = "<path d='M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z'/><polyline points='17 21 17 13 7 13 7 21'/><polyline points='7 3 7 8 15 8'/>";
+        }
+        else if (n == "lock")
+        {
+            p = "<rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>";
+        }
+        else if (n == "download")
+        {
+            p = "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' y1='15' x2='12' y2='3'/>";
+        }
+        else if (n == "upload")
+        {
+            p = "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='17 8 12 3 7 8'/><line x1='12' y1='3' x2='12' y2='15'/>";
+        }
+        else if (n == "book")
+        {
+            p = "<path d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/><path d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/>";
+        }
+        else if (n == "back")
+        {
+            p = "<line x1='19' y1='12' x2='5' y2='12'/><polyline points='12 19 5 12 12 5'/>";
+        }
+        else if (n == "search")
+        {
+            p = "<circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/>";
+        }
+        else if (n == "rows")
+        {
+            p = "<line x1='3' y1='6' x2='21' y2='6'/><line x1='3' y1='12' x2='21' y2='12'/><line x1='3' y1='18' x2='21' y2='18'/>";
+        }
+        else if (n == "info")
+        {
+            p = "<circle cx='12' cy='12' r='10'/><line x1='12' y1='16' x2='12' y2='12'/><line x1='12' y1='8' x2='12.01' y2='8'/>";
+        }
+        else if (n == "chart")
+        {
+            p = "<line x1='18' y1='20' x2='18' y2='10'/><line x1='12' y1='20' x2='12' y2='4'/><line x1='6' y1='20' x2='6' y2='14'/>";
+        }
+        else if (n == "users")
+        {
+            p = "<path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>";
+        }
+        return new System.Web.HtmlString(
+            "<svg width='1em' height='1em' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' " +
+            "stroke-linecap='round' stroke-linejoin='round' style='display:inline-block;vertical-align:-.15em' aria-hidden='true'>" + p + "</svg>");
+    }
+}

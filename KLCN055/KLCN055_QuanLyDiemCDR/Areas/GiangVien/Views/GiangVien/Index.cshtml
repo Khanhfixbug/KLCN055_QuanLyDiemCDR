@@ -1,0 +1,994 @@
+﻿@using KLCN055_QuanLyDiemCDR.Areas.GiangVien.Data.DTOs
+@model IEnumerable<GVLopHocPhanDTO>
+@{
+    ViewBag.Title = "Lớp giảng dạy";
+    var list = (Model ?? Enumerable.Empty<GVLopHocPhanDTO>()).ToList();
+    int total = list.Count;
+    int tongSiSo = list.Sum(x => x.SiSo);
+    int daDuyet = list.Count(x => x.TrangThaiCauTruc == "DaDuyet");
+    int chuaChot = list.Count(x => x.TrangThaiDuyetDiem == 0);
+    var dsHocKy = list.Select(x => x.HocKyNamHoc).Distinct().OrderBy(x => x).ToList();
+}
+
+<style>
+    /* ============ DESIGN TOKENS (khớp Figma) ============ */
+    .gv-root {
+        --bg: #F4F6FB;
+        --surface: #FFFFFF;
+        --line: #E2E8F0;
+        --line-soft: #EEF2F7;
+        --ink: #0F172A;
+        --ink-2: #475569;
+        --muted: #94A3B8;
+        --brand: #2563EB;
+        --brand-700: #1D4ED8;
+        --brand-50: #EFF6FF;
+        --brand-100: #DBEAFE;
+        --brand-200: #BFDBFE;
+        --ok: #16A34A;
+        --ok-bg: #DCFCE7;
+        --ok-ink: #166534;
+        --warn: #D97706;
+        --warn-bg: #FEF3C7;
+        --warn-ink: #92400E;
+        --bad: #DC2626;
+        --bad-bg: #FEE2E2;
+        --bad-ink: #991B1B;
+        --r-ctl: 8px;
+        --r-card: 14px;
+        --sh: 0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+        font-family: 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        min-height: 100%;
+    }
+
+        .gv-root *, .gv-root *::before, .gv-root *::after {
+            box-sizing: border-box
+        }
+
+    .gv-wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 28px 24px 44px
+    }
+
+    /* ✅ ICON: class chỉ để chỉnh MÀU & cỡ chữ context;
+       kích thước/hình dáng đã nằm TRÊN thẻ <svg> (width=1em, fill=none, stroke=currentColor) */
+    .gv-ico {
+        display: inline-flex;
+        width: 1em;
+        height: 1em;
+        vertical-align: -.15em;
+        flex: none;
+        line-height: 1
+    }
+
+        .gv-ico svg {
+            display: block;
+            width: 100%;
+            height: 100%
+        }
+
+    /* ---- header trang ---- */
+    .gv-eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 6px
+    }
+
+    .gv-h1 {
+        font-size: 26px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -.01em
+    }
+
+    .gv-phead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 22px
+    }
+
+    .gv-tools {
+        display: flex;
+        align-items: center;
+        gap: 10px
+    }
+
+    .gv-search {
+        position: relative;
+        display: flex;
+        align-items: center
+    }
+
+        .gv-search .gv-ico {
+            position: absolute;
+            left: 11px;
+            color: var(--muted);
+            font-size: 15px;
+            pointer-events: none
+        }
+
+    .gv-input, .gv-select {
+        height: 38px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-ctl);
+        background: var(--surface);
+        font: inherit;
+        font-size: 13px;
+        color: var(--ink);
+        padding: 0 12px
+    }
+
+    .gv-search .gv-input {
+        padding-left: 32px;
+        width: 240px
+    }
+
+    .gv-input:focus, .gv-select:focus {
+        outline: none;
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px rgba(37,99,235,.15)
+    }
+
+    .gv-selwrap {
+        position: relative;
+        display: flex;
+        align-items: center
+    }
+
+        .gv-selwrap .gv-ico {
+            position: absolute;
+            right: 9px;
+            color: var(--muted);
+            font-size: 15px;
+            pointer-events: none
+        }
+
+    .gv-select {
+        appearance: none;
+        padding-right: 30px;
+        cursor: pointer;
+        min-width: 170px
+    }
+
+    /* ---- stat cards ---- */
+    .gv-stats {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 16px;
+        margin-bottom: 22px
+    }
+
+    .gv-stat {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: var(--surface);
+        border: 1px solid var(--line-soft);
+        border-radius: var(--r-card);
+        padding: 16px 18px;
+        box-shadow: var(--sh)
+    }
+
+    .gv-stat__ic {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+        flex: none
+    }
+
+        .gv-stat__ic.b {
+            background: var(--brand-100);
+            color: var(--brand-700)
+        }
+
+        .gv-stat__ic.g {
+            background: var(--ok-bg);
+            color: var(--ok-ink)
+        }
+
+        .gv-stat__ic.a {
+            background: var(--warn-bg);
+            color: var(--warn-ink)
+        }
+
+    .gv-stat__n {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.1
+    }
+
+    .gv-stat__l {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+        margin-top: 2px
+    }
+
+    /* ---- card + table ---- */
+    .gv-card {
+        background: var(--surface);
+        border: 1px solid var(--line-soft);
+        border-radius: var(--r-card);
+        box-shadow: var(--sh);
+        overflow: hidden
+    }
+
+    .gv-card__hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--line-soft)
+    }
+
+    .gv-card__t {
+        font-size: 16px;
+        font-weight: 700;
+        margin: 0
+    }
+
+    .gv-card__meta {
+        font-size: 12.5px;
+        color: var(--muted);
+        font-weight: 500
+    }
+
+    .gv-tblwrap {
+        overflow-x: auto
+    }
+    /* ✅ chống tràn ngang màn hình nhỏ */
+    .gv-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1060px
+    }
+
+        .gv-tbl thead th {
+            background: #F8FAFC;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--line-soft);
+            white-space: nowrap
+        }
+
+        .gv-tbl tbody td {
+            padding: 14px 16px;
+            font-size: 13.5px;
+            border-bottom: 1px solid var(--line-soft);
+            vertical-align: middle
+        }
+
+        .gv-tbl tbody tr:last-child td {
+            border-bottom: none
+        }
+
+        .gv-tbl tbody tr:hover {
+            background: #F8FAFC
+        }
+
+    .gv-ma {
+        font-weight: 700;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap
+    }
+
+    .gv-mon {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 500
+    }
+
+        .gv-mon .gv-ico {
+            color: var(--brand);
+            font-size: 16px
+        }
+
+    /* ✅ Link tên môn — hover underline xanh */
+    .gv-mon-link {
+        color: var(--ink);
+        text-decoration: none;
+        transition: color .15s
+    }
+
+        .gv-mon-link:hover {
+            color: var(--brand);
+            text-decoration: underline
+        }
+
+    .gv-c {
+        text-align: center
+    }
+
+    .gv-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 22px;
+        border-top: 1px solid var(--line-soft);
+        flex-wrap: wrap
+    }
+
+    .gv-shown {
+        font-size: 12.5px;
+        color: var(--muted)
+    }
+
+    .gv-legend {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500
+    }
+
+    /* ---- pills / chips ---- */
+    .gv-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.4;
+        white-space: nowrap
+    }
+
+        .gv-pill::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            flex: none
+        }
+
+        .gv-pill.ok {
+            background: var(--ok-bg);
+            color: var(--ok-ink)
+        }
+
+        .gv-pill.warn {
+            background: var(--warn-bg);
+            color: var(--warn-ink)
+        }
+
+        .gv-pill.blue {
+            background: var(--brand-100);
+            color: #1E40AF
+        }
+
+        .gv-pill.bad {
+            background: var(--bad-bg);
+            color: var(--bad-ink)
+        }
+
+        .gv-pill.grey {
+            background: #F1F5F9;
+            color: var(--ink-2)
+        }
+
+    .gv-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 26px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: #F1F5F9;
+        color: var(--ink-2);
+        font-size: 12.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums
+    }
+
+    /* ---- buttons (1 family) ---- */
+    .gv-acts {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: nowrap
+    }
+    /* ✅ 3 nút LUÔN 1 hàng */
+    .gv-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 11px;
+        border-radius: var(--r-ctl);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid transparent;
+        text-decoration: none;
+        transition: background .15s,border-color .15s,color .15s,box-shadow .15s;
+        white-space: nowrap;
+        flex: none
+    }
+
+        .gv-btn .gv-ico {
+            font-size: 15px
+        }
+
+    .gv-btn--primary {
+        background: var(--brand);
+        color: #fff
+    }
+
+        .gv-btn--primary:hover {
+            background: var(--brand-700)
+        }
+
+    .gv-btn--outline {
+        background: var(--surface);
+        border-color: var(--brand-200);
+        color: var(--brand)
+    }
+
+        .gv-btn--outline:hover {
+            background: var(--brand-50);
+            border-color: var(--brand)
+        }
+
+    .gv-btn--ghost {
+        background: transparent;
+        color: var(--ink-2)
+    }
+
+        .gv-btn--ghost:hover {
+            background: #F1F5F9;
+            color: var(--ink)
+        }
+
+    .gv-btn[disabled] {
+        opacity: .5;
+        cursor: not-allowed;
+        pointer-events: none
+    }
+
+    /* ---- empty state ---- */
+    .gv-empty {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 48px 24px 56px;
+        gap: 6px
+    }
+
+        .gv-empty.on {
+            display: flex
+        }
+
+    .gv-empty__ic {
+        width: 78px;
+        height: 78px;
+        border-radius: 18px;
+        background: #F1F5F9;
+        color: var(--muted);
+        display: grid;
+        place-items: center;
+        font-size: 38px;
+        margin-bottom: 8px
+    }
+
+    .gv-empty__t {
+        font-size: 16px;
+        font-weight: 700
+    }
+
+    .gv-empty__d {
+        font-size: 13.5px;
+        color: var(--muted);
+        max-width: 440px;
+        line-height: 1.55
+    }
+
+    .gv-empty__b {
+        margin-top: 14px
+    }
+
+    /* ---- banner quy trình ---- */
+    .gv-banner {
+        margin-top: 18px;
+        background: var(--brand-50);
+        border: 1px solid var(--brand-100);
+        border-left: 3px solid var(--brand);
+        border-radius: 12px;
+        padding: 14px 18px;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start
+    }
+
+        .gv-banner .gv-ico {
+            color: var(--brand);
+            font-size: 18px;
+            margin-top: 1px
+        }
+
+        .gv-banner p {
+            margin: 0;
+            font-size: 13px;
+            color: #334155;
+            line-height: 1.7
+        }
+
+        .gv-banner b {
+            color: var(--ink);
+            font-weight: 700
+        }
+
+    .gv-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 8px;
+        border-radius: 6px;
+        background: var(--brand-100);
+        color: var(--brand-700);
+        font-size: 12px;
+        font-weight: 600;
+        margin: 0 2px
+    }
+
+    @@media (max-width:980px) {
+        .gv-stats {
+            grid-template-columns: repeat(2,1fr)
+        }
+    }
+
+    @@media (max-width:640px) {
+        .gv-stats {
+            grid-template-columns: 1fr
+        }
+
+        .gv-phead {
+            align-items: flex-start
+        }
+
+        .gv-tools {
+            width: 100%
+        }
+
+        .gv-search .gv-input {
+            flex: 1;
+            width: auto
+        }
+    }
+</style>
+
+<div class="gv-root">
+    <div class="gv-wrap">
+
+        <!-- ===== HEADER TRANG ===== -->
+        <div class="gv-phead">
+            <div>
+                <p class="gv-eyebrow">Bảng điểm &amp; chuẩn đầu ra</p>
+                <h1 class="gv-h1">Lớp học phần tôi phụ trách</h1>
+            </div>
+            <div class="gv-tools">
+                <label class="gv-search">
+                    <span class="gv-ico">@Ico("search")</span>
+                    <input type="text" id="gvSearch" class="gv-input" placeholder="Tìm mã lớp / môn học…" autocomplete="off" />
+                </label>
+                <span class="gv-selwrap">
+                    <select id="gvSem" class="gv-select">
+                        <option value="">Tất cả học kỳ</option>
+                        @foreach (var hk in dsHocKy)
+                        {
+                            <option value="@hk">@hk</option>
+                        }
+                    </select>
+                    <span class="gv-ico">@Ico("chevron-down")</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- ===== STAT CARDS ===== -->
+        <div class="gv-stats">
+            <div class="gv-stat"><div class="gv-stat__ic b">@Ico("book")</div><div><div class="gv-stat__n" id="stLop">@total</div><div class="gv-stat__l">Lớp phụ trách</div></div></div>
+            <div class="gv-stat"><div class="gv-stat__ic b">@Ico("users")</div><div><div class="gv-stat__n" id="stSiSo">@tongSiSo</div><div class="gv-stat__l">Tổng sĩ số</div></div></div>
+            <div class="gv-stat"><div class="gv-stat__ic g">@Ico("check-circle")</div><div><div class="gv-stat__n" id="stDuyet">@daDuyet/@total</div><div class="gv-stat__l">Đã duyệt cấu trúc</div></div></div>
+            <div class="gv-stat"><div class="gv-stat__ic a">@Ico("clock")</div><div><div class="gv-stat__n" id="stChot">@chuaChot</div><div class="gv-stat__l">Chưa chốt điểm</div></div></div>
+        </div>
+
+        @{
+            var canhBao = ViewBag.CanhBaoHan as System.Data.DataTable;
+            var dsTB = ViewBag.ThongBao as System.Data.DataTable;
+            int soTBChuaDoc = dsTB == null ? 0 : dsTB.Rows.Cast<System.Data.DataRow>().Count(r => !System.Convert.ToBoolean(r["DaDoc"]));
+        }
+        @if (canhBao != null && canhBao.Rows.Count > 0)
+        {
+            <!-- ===== CẢNH BÁO HẠN NHẬP ĐIỂM ===== -->
+            <div class="gv-card" style="margin-bottom:16px;border-left:4px solid #d97706">
+                <div class="gv-card__hd"><b>Hạn nhập điểm cần chú ý (@canhBao.Rows.Count)</b></div>
+                <ul style="margin:0;padding:10px 18px 12px 34px;line-height:1.9">
+                    @foreach (System.Data.DataRow c in canhBao.Rows)
+                    {
+                        string muc = c["MucDo"].ToString();
+                        int con = System.Convert.ToInt32(c["SoNgayConLai"]);
+                        string mau = muc == "QuaHan" ? "#b91c1c" : (muc == "SapDen" ? "#c2410c" : "#a16207");
+                        string nhan = muc == "QuaHan" ? "Quá hạn " + (-con) + " ngày" : (con == 0 ? "Hạn hôm nay" : "Còn " + con + " ngày");
+                        <li>
+                            <span style="display:inline-block;min-width:104px;font-weight:700;color:@mau">@nhan</span>
+                            <b>@c["MaLopHP"]</b> – @c["TenMonHoc"]: @c["TenBaiKiemTra"], hạn @(((DateTime)c["HanNopDiem"]).ToString("dd/MM/yyyy"))
+                            <a href="@Url.Action("NhapDiem", "Diem", new { area = "GiangVien", lopHocPhanId = c["LopHocPhanId"] })">Nhập điểm</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (dsTB != null && dsTB.Rows.Count > 0)
+        {
+            <!-- ===== THÔNG BÁO ===== -->
+            <div class="gv-card" style="margin-bottom:16px">
+                <div class="gv-card__hd" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <b>Thông báo (<span id="tbChuaDoc">@soTBChuaDoc</span> chưa đọc)</b>
+                    @if (soTBChuaDoc > 0)
+                    {<button type="button" class="gv-btn gv-btn--ghost js-tb-doc" data-id="">Đánh dấu tất cả đã đọc</button>}
+                </div>
+                <div style="max-height:260px;overflow-y:auto">
+                    @foreach (System.Data.DataRow t in dsTB.Rows.Cast<System.Data.DataRow>().Take(10))
+                    {
+                        bool daDoc = System.Convert.ToBoolean(t["DaDoc"]);
+                        <div class="tb-dong" data-id="@t["ThongBaoId"]" style="display:flex;gap:10px;align-items:flex-start;padding:9px 16px;border-top:1px solid #eef1f5;@(daDoc ? "color:#6b7280" : "font-weight:600")">
+                            <div style="flex:1;min-width:0;overflow-wrap:anywhere">
+                                <small style="color:#6b7280;font-weight:400">@(((DateTime)t["NgayGui"]).ToString("dd/MM/yyyy HH:mm"))</small><br />@t["NoiDung"]
+                            </div>
+                            @if (!daDoc)
+                            {<button type="button" class="gv-btn gv-btn--ghost js-tb-doc" data-id="@t["ThongBaoId"]" title="Đánh dấu đã đọc">Đã đọc</button>}
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- ===== CARD BẢNG ===== -->
+        <div class="gv-card">
+            <div class="gv-card__hd">
+                <h2 class="gv-card__t">Danh sách lớp học phần</h2>
+                <span class="gv-card__meta" id="hdCount">@total lớp học phần · @tongSiSo sinh viên</span>
+            </div>
+
+            <div class="gv-tblwrap">
+                <table class="gv-tbl">
+                    <thead>
+                        <tr>
+                            <th style="width:120px">Mã lớp</th>
+                            <th style="min-width:220px">Môn học</th>
+                            <th style="width:150px">Học kỳ</th>
+                            <th class="gv-c" style="width:64px">Sĩ số</th>
+                            <th style="width:120px">Cấu trúc điểm</th>
+                            <th style="width:120px">Trạng thái điểm</th>
+                            <th style="width:380px">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gvBody">
+                        @foreach (var x in list)
+                        {
+                            var ct = PillCT(x.TrangThaiCauTruc);
+                            var dd = PillDiem(x.TrangThaiDuyetDiem);
+                            <tr class="gv-row"
+                                data-q="@((x.MaLopHP + " " + x.TenMonHoc).ToLowerInvariant())"
+                                data-hk="@x.HocKyNamHoc"
+                                data-siso="@x.SiSo"
+                                data-ct="@(x.TrangThaiCauTruc == "DaDuyet" ? 1 : 0)"
+                                data-diem="@(x.TrangThaiDuyetDiem == 0 ? 1 : 0)">
+                                <td class="gv-ma">@x.MaLopHP</td>
+                                <td>
+                                    <a class="gv-mon-link" href="@Url.Action("ChiTietLop","Diem",new{area="GiangVien",lopHocPhanId=x.LopHocPhanId})" title="Xem chi tiết lớp">
+                                        <span class="gv-mon">
+                                            <span class="gv-ico">@Ico("book")</span> @x.TenMonHoc
+                                        </span>
+                                    </a>
+                                </td>
+                                <td>@x.HocKyNamHoc</td>
+                                <td class="gv-c"><span class="gv-chip">@x.SiSo</span></td>
+                                <td><span class="gv-pill @ct.cls">@ct.lbl</span></td>
+                                <td><span class="gv-pill @dd.cls">@dd.lbl</span></td>
+                                <td>
+                                    <div class="gv-acts">
+                                        @* ✅ Nút "Xem chi tiết" — CHỈ hiện khi lớp đã được duyệt (TBM duyệt hoặc đã công bố) *@
+                                        @if (x.TrangThaiDuyetDiem >= 3)
+                                        {
+                                            <a class="gv-btn gv-btn--primary"
+                                               href="@Url.Action("ChiTietLop","Diem",new{area="GiangVien",lopHocPhanId=x.LopHocPhanId})"
+                                               title="Xem chi tiết lớp (chỉ đọc)">
+                                                <span class="gv-ico">@Ico("eye")</span> Xem chi tiết
+                                            </a>
+                                        }
+                                        @* ✅ Nút "Nhập điểm" — chỉ hiện khi lớp mở nhập *@
+                                        @if (x.ChoPhepNhapDiem)
+                                        {
+                                            <a class="gv-btn gv-btn--outline"
+                                               href="@Url.Action("NhapDiem","Diem",new{area="GiangVien",lopHocPhanId=x.LopHocPhanId})"
+                                               title="Nhập/chỉnh sửa điểm">
+                                                <span class="gv-ico">@Ico("edit")</span> Nhập điểm
+                                            </a>
+                                        }
+                                        @* Danh sách sinh viên: tải mẫu (in sẵn SV đang có) và import, chỉ khi lớp còn đang nhập điểm *@
+                                        @if (x.TrangThaiDuyetDiem == 0)
+                                        {
+                                            <button type="button" class="gv-btn gv-btn--ghost js-import-dssv" data-lop="@x.LopHocPhanId" data-ma="@x.MaLopHP"
+                                                    title="Import danh sách sinh viên từ file Excel vào lớp này">
+                                                <span class="gv-ico">@Ico("upload")</span> Import DSSV
+                                            </button>
+                                        }
+                                        @* Đã chốt nhưng CNHP chưa tổng hợp: xin CNHP mở lại để sửa điểm *@
+                                        @if (x.TrangThaiDuyetDiem == 1)
+                                        {
+                                            <button type="button" class="gv-btn gv-btn--ghost js-xin-mo-lai" data-lop="@x.LopHocPhanId" data-ma="@x.MaLopHP"
+                                                    title="Gửi CNHP yêu cầu mở lại nhập điểm lớp này">
+                                                <span class="gv-ico">@Ico("edit")</span> Xin mở lại
+                                            </button>
+                                        }
+                                        @* ✅ Nút "Xuất Excel" — luôn hiện *@
+                                        <a class="gv-btn gv-btn--ghost"
+                                           href="@Url.Action("XuatExcel","Diem",new{area="GiangVien",lopHocPhanId=x.LopHocPhanId})"
+                                           title="Xuất bảng điểm Excel">
+                                            <span class="gv-ico">@Ico("download")</span> Xuất Excel
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- empty state -->
+            <div class="gv-empty" id="gvEmpty">
+                <div class="gv-empty__ic">@Ico("book-open")</div>
+                <div class="gv-empty__t">Chưa có lớp học phần</div>
+                <div class="gv-empty__d" id="gvEmptyDesc">Không tìm thấy lớp học phần trong bộ lọc hiện tại. Hãy thử chọn học kỳ khác hoặc bỏ bộ lọc để xem danh sách.</div>
+                <div class="gv-empty__b"><button class="gv-btn gv-btn--primary" id="gvClear"><span class="gv-ico">@Ico("rotate-ccw")</span> Bỏ bộ lọc</button></div>
+            </div>
+
+            <div class="gv-foot">
+                <span class="gv-shown" id="ftShown">Hiển thị @total / @total lớp học phần</span>
+                <span class="gv-legend">
+                    Các trạng thái:
+                    <span class="gv-pill ok">DaDuyet</span>
+                    <span class="gv-pill blue">ChoDuyet</span>
+                    <span class="gv-pill bad">TuChoi</span>
+                    <span class="gv-pill warn">Chưa chốt</span>
+                    <span class="gv-pill ok">Đã công bố</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- ===== BANNER QUY TRÌNH ===== -->
+        <div class="gv-banner">
+            <span class="gv-ico">@Ico("info")</span>
+            <p>
+                <b>Quy trình điểm:</b> Nhập điểm theo <span class="gv-tag">Cấu trúc điểm</span> đã duyệt; dùng <span class="gv-tag">Rubric</span> để đánh giá từng tiêu chí.<br />
+                Rà soát điểm trước khi <span class="gv-tag">Chốt điểm</span>; dùng <span class="gv-tag">Xuất Excel</span> để lưu bảng điểm và đối chiếu.
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<input type="file" id="dssvFileInput" accept=".xlsx" style="display:none" aria-label="Chọn file danh sách sinh viên" />
+
+@section scripts {
+    <script>
+/* ================== ĐÁNH DẤU THÔNG BÁO ĐÃ ĐỌC ================== */
+document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.js-tb-doc') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    $.post('@Url.Action("DanhDauDaDoc", "GiangVien", new { area = "GiangVien" })', id ? { thongBaoId: id } : {})
+        .done(function () {
+            var dong = id ? $('.tb-dong[data-id="' + id + '"]') : $('.tb-dong');
+            dong.css({ 'font-weight': 'normal', color: '#6b7280' }).find('.js-tb-doc').remove();
+            if (!id) $(b).remove();
+            $('#tbChuaDoc').text($('.tb-dong .js-tb-doc').length);
+        })
+        .fail(function (x) { alert('Máy chủ trả về lỗi (HTTP ' + x.status + ').'); });
+});
+
+/* ================== XIN MỞ LẠI NHẬP ĐIỂM (CNHP duyệt) ================== */
+document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.js-xin-mo-lai') : null;
+    if (!b || b.disabled) return;
+    var lyDo = prompt('Lý do xin mở lại nhập điểm lớp ' + b.getAttribute('data-ma') + ':');
+    if (lyDo === null) return;
+    if (!lyDo.trim()) { alert('Phải nhập lý do.'); return; }
+    b.disabled = true;
+    $.post('@Url.Action("XinMoLai", "Diem", new { area = "GiangVien" })', { lopHocPhanId: b.getAttribute('data-lop'), lyDo: lyDo.trim() })
+        .done(function (d) { alert(d.message || (d.success ? 'Đã gửi yêu cầu.' : 'Gửi thất bại.')); })
+        .fail(function (x) { alert('Máy chủ trả về lỗi (HTTP ' + x.status + ').'); })
+        .always(function () { b.disabled = false; });
+});
+
+/* ================== IMPORT DANH SÁCH SINH VIÊN VÀO LỚP ================== */
+(function () {
+    var URL_IMPORT = '@Url.Action("Import", "DanhSachSinhVien", new { area = "GiangVien" })';
+    var inp = document.getElementById('dssvFileInput');
+    var lopId = null, btn = null;
+
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('.js-import-dssv') : null;
+        if (!b || b.disabled) return;
+        lopId = b.getAttribute('data-lop'); btn = b;
+        inp.value = ''; inp.click();
+    });
+
+    inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0];
+        if (!f || !lopId) return;
+        var fd = new FormData();
+        fd.append('lopHocPhanId', lopId);
+        fd.append('file', f);
+        var txt = btn.innerHTML;
+        btn.disabled = true; btn.textContent = 'Đang import…';
+        // $.ajax tự gửi token chống CSRF (cài ở layout)
+        $.ajax({ url: URL_IMPORT, type: 'POST', data: fd, processData: false, contentType: false })
+            .done(function (d) {
+                alert(d.message || (d.success ? 'Import thành công.' : 'Import thất bại.'));
+                if (d.success) location.reload();
+            })
+            .fail(function (x) {
+                alert(x.status === 403 ? 'Phiên làm việc hết hạn hoặc token bảo mật không hợp lệ. Hãy tải lại trang rồi thử lại.'
+                                       : 'Máy chủ trả về lỗi (HTTP ' + x.status + ').');
+            })
+            .always(function () { btn.disabled = false; btn.innerHTML = txt; inp.value = ''; });
+    });
+})();
+
+(function () {
+    var SRC = @total;
+    var $ = function (s) { return document.querySelector(s); };
+    var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+    var search = $('#gvSearch'), sem = $('#gvSem'), body = $('#gvBody');
+    var empty = $('#gvEmpty'), emptyDesc = $('#gvEmptyDesc'), clearBtn = $('#gvClear');
+
+    function apply() {
+        var q = (search.value || '').trim().toLowerCase();
+        var hk = sem.value;
+        var shown = 0, si = 0, duy = 0, chot = 0;
+        $$('#gvBody .gv-row').forEach(function (tr) {
+            var okQ = !q || tr.getAttribute('data-q').indexOf(q) >= 0;
+            var okH = !hk || tr.getAttribute('data-hk') === hk;
+            var vis = okQ && okH;
+            tr.style.display = vis ? '' : 'none';
+            if (vis) { shown++; si += +tr.getAttribute('data-siso'); duy += +tr.getAttribute('data-ct'); chot += +tr.getAttribute('data-diem'); }
+        });
+        $('#stLop').textContent = shown;
+        $('#stSiSo').textContent = si;
+        $('#stDuyet').textContent = duy + '/' + shown;
+        $('#stChot').textContent = chot;
+        $('#hdCount').textContent = shown + ' lớp học phần · ' + si + ' sinh viên';
+        $('#ftShown').textContent = 'Hiển thị ' + shown + ' / ' + SRC + ' lớp học phần';
+        var isFiltered = !!q || !!hk;
+        empty.classList.toggle('on', shown === 0);
+        body.style.display = shown === 0 ? 'none' : '';
+        if (shown === 0) {
+            emptyDesc.textContent = (SRC === 0)
+                ? 'Giảng viên chưa được phân công lớp học phần nào trong học kỳ này.'
+                : 'Không tìm thấy lớp học phần trong bộ lọc hiện tại. Hãy thử chọn học kỳ khác hoặc bỏ bộ lọc để xem danh sách.';
+            clearBtn.style.display = (SRC > 0 && isFiltered) ? '' : 'none';
+        }
+    }
+    search.addEventListener('input', apply);
+    sem.addEventListener('change', apply);
+    clearBtn.addEventListener('click', function () { search.value = ''; sem.value = ''; apply(); });
+    apply();
+})();
+    </script>
+}
+
+@functions {
+    /* pill CẤU TRÚC ĐIỂM */
+    static (string cls, string lbl) PillCT(string v)
+    {
+        if (v == "DaDuyet") { return ("ok", "DaDuyet"); }
+        if (v == "ChoDuyet") { return ("blue", "ChoDuyet"); }
+        if (v == "TuChoi") { return ("bad", "TuChoi"); }
+        if (v == "Locked") { return ("warn", "Locked"); }
+        if (v == "Draft") { return ("grey", "Draft"); }
+        return ("grey", string.IsNullOrEmpty(v) ? "—" : v);
+    }
+    /* pill TRẠNG THÁI ĐIỂM */
+    static (string cls, string lbl) PillDiem(int s)
+    {
+        if (s == 0) { return ("warn", "Chưa chốt"); }
+        if (s == 1) { return ("blue", "Đã chốt, chờ CNHP"); }
+        if (s == 2) { return ("blue", "Chờ TBM duyệt"); }
+        if (s == 3) { return ("blue", "TBM đã duyệt"); }
+        if (s == 4) { return ("ok", "Đã công bố"); }
+        return ("grey", "—");
+    }
+    /* ✅ ICON TỰ THÂN: width/height/fill/stroke + inline style nằm TRÊN thẻ <svg>.
+       Dùng if/else có block {} — an toàn Razor, không switch (tránh CS8070). */
+    static System.Web.HtmlString Ico(string n)
+    {
+        string p = "";
+        if (n == "book")
+        {
+            p = "<path d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/><path d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/>";
+        }
+        else if (n == "book-open")
+        {
+            p = "<path d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/><path d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/>";
+        }
+        else if (n == "users")
+        {
+            p = "<path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>";
+        }
+        else if (n == "check-circle")
+        {
+            p = "<path d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/><polyline points='22 4 12 14.01 9 11.01'/>";
+        }
+        else if (n == "clock")
+        {
+            p = "<circle cx='12' cy='12' r='10'/><polyline points='12 6 12 12 16 14'/>";
+        }
+        else if (n == "search")
+        {
+            p = "<circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/>";
+        }
+        else if (n == "chevron-down")
+        {
+            p = "<polyline points='6 9 12 15 18 9'/>";
+        }
+        else if (n == "edit")
+        {
+            p = "<path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'/>";
+        }
+        else if (n == "grid")
+        {
+            p = "<rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='14' y='14' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/>";
+        }
+        else if (n == "upload")
+        {
+            p = "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='17 8 12 3 7 8'/><line x1='12' y1='3' x2='12' y2='15'/>";
+        }
+        else if (n == "download")
+        {
+            p = "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' y1='15' x2='12' y2='3'/>";
+        }
+        else if (n == "info")
+        {
+            p = "<circle cx='12' cy='12' r='10'/><line x1='12' y1='16' x2='12' y2='12'/><line x1='12' y1='8' x2='12.01' y2='8'/>";
+        }
+        else if (n == "rotate-ccw")
+        {
+            p = "<polyline points='1 4 1 10 7 10'/><path d='M3.51 15a9 9 0 1 0 2.13-9.36L1 10'/>";
+        }
+        else if (n == "eye")
+        {
+            p = "<path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/><circle cx='12' cy='12' r='3'/>";
+        }
+        return new System.Web.HtmlString(
+            "<svg width='1em' height='1em' viewBox='0 0 24 24' fill='none' stroke='currentColor' " +
+            "stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' " +
+            "style='display:inline-block;vertical-align:-.15em' aria-hidden='true'>" + p + "</svg>");
+    }
+}

@@ -1,0 +1,173 @@
+@using System.Linq
+@using KLCN055_QuanLyDiemCDR.Areas.Admin.Controllers
+@model List<TaiKhoanDto>
+@{
+    ViewBag.Title = "Quản lý tài khoản";
+    var dsVaiTro = ViewBag.DsVaiTro as List<VaiTroDto>;
+    var dsKhoa = ViewBag.DsKhoa as List<KhoaDto2>;
+    string tuKhoa = ViewBag.TuKhoa as string ?? "";
+}
+
+<div class="page-card">
+    <h2 class="page-title">Quản lý tài khoản</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @using (Html.BeginForm("Index", "TaiKhoan", new { area = "Admin" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px" }))
+    {
+        <input class="form-control" name="tuKhoa" value="@tuKhoa" placeholder="Tìm theo tài khoản hoặc họ tên..." style="width:300px" />
+        <button class="btn btn-ducuong" style="margin-left:6px">Tìm</button>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead>
+                <tr>
+                    <th>Tài khoản</th><th>Họ tên</th><th>Email</th><th>Vai trò chính</th><th>Vai trò phụ</th>
+                    <th>Khoa</th><th class="text-center">Trạng thái</th><th style="width:260px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted">Không có tài khoản nào.</td></tr>
+                }
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td><b>@t.TaiKhoan</b></td>
+                        <td>@t.HoTen</td>
+                        <td>@t.Email</td>
+                        <td>@t.TenVaiTro</td>
+                        <td>@t.VaiTroPhu</td>
+                        <td>@t.MaKhoa</td>
+                        <td class="text-center">
+                            @if (t.TrangThai)
+                            {<span class="badge-role" style="background:#5cb85c">Hoạt động</span>}
+                            else
+                            {<span class="badge-role" style="background:#d9534f">Đã khóa</span>}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sua btn-sm btn-sua-row"
+                                    data-id="@t.NguoiDungId" data-hoten="@t.HoTen" data-email="@t.Email"
+                                    data-vaitro="@t.TenVaiTro" data-khoa="@t.KhoaId"
+                                    data-vaitrophu="@Html.Raw(string.Join(",", dsVaiTro.Where(v => (t.VaiTroPhu ?? "").Contains(v.TenVaiTro) && v.TenVaiTro != t.TenVaiTro).Select(v => v.VaiTroId)))">
+                                Sửa / vai trò phụ
+                            </button>
+                            @using (Html.BeginForm("KhoaMoTaiKhoan", "TaiKhoan", new { area = "Admin" }, FormMethod.Post, new { style = "display:inline" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="NguoiDungId" value="@t.NguoiDungId" />
+                                <input type="hidden" name="TrangThai" value="@(t.TrangThai ? "false" : "true")" />
+                                <button class="btn btn-xoa btn-sm" @(t.TaiKhoan == Session["TaiKhoan"] as string ? "disabled" : "")>
+                                    @(t.TrangThai ? "Khóa" : "Mở khóa")
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">Thêm tài khoản mới</div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("Them", "TaiKhoan", new { area = "Admin" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row">
+                <div class="col-md-3 form-group"><label>Tài khoản *</label><input class="form-control" name="TaiKhoan" required /></div>
+                <div class="col-md-3 form-group"><label>Mật khẩu *</label><input type="password" class="form-control" name="MatKhau" required minlength="6" /></div>
+                <div class="col-md-3 form-group"><label>Họ tên *</label><input class="form-control" name="HoTen" required /></div>
+                <div class="col-md-3 form-group"><label>Email</label><input type="email" class="form-control" name="Email" /></div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 form-group">
+                    <label>Vai trò chính *</label>
+                    <select class="form-control" name="VaiTroId" required>
+                        @foreach (var v in dsVaiTro) { <option value="@v.VaiTroId">@v.TenVaiTro</option> }
+                    </select>
+                </div>
+                <div class="col-md-3 form-group">
+                    <label>Khoa</label>
+                    <select class="form-control" name="KhoaId">
+                        <option value="">— không thuộc khoa —</option>
+                        @foreach (var k in dsKhoa) { <option value="@k.KhoaId">@k.TenKhoa</option> }
+                    </select>
+                </div>
+                <div class="col-md-3 form-group" style="padding-top:22px"><button class="btn btn-them">Thêm tài khoản</button></div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="modal" id="modalSua" tabindex="-1" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000">
+    <div style="background:#fff;max-width:520px;margin:60px auto;border-radius:6px;padding:20px 24px">
+        <h4>Sửa tài khoản</h4>
+        @using (Html.BeginForm("Sua", "TaiKhoan", new { area = "Admin" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="NguoiDungId" id="suaNguoiDungId" />
+            <div class="form-group"><label>Họ tên</label><input class="form-control" name="HoTen" id="suaHoTen" required /></div>
+            <div class="form-group"><label>Email</label><input class="form-control" name="Email" id="suaEmail" /></div>
+            <div class="form-group">
+                <label>Vai trò chính</label>
+                <select class="form-control" name="VaiTroId" id="suaVaiTroId">
+                    @foreach (var v in dsVaiTro) { <option value="@v.VaiTroId">@v.TenVaiTro</option> }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Khoa</label>
+                <select class="form-control" name="KhoaId" id="suaKhoaId">
+                    <option value="">— không thuộc khoa —</option>
+                    @foreach (var k in dsKhoa) { <option value="@k.KhoaId">@k.TenKhoa</option> }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Vai trò phụ (giữ cùng lúc nhiều vai trò — người này cũng mặc định có vai trò Giảng viên nếu không phải Admin)</label>
+                @foreach (var v in dsVaiTro.Where(x => x.TenVaiTro != "Admin" && x.TenVaiTro != "GiangVien"))
+                {
+                    <label style="font-weight:normal;display:block">
+                        <input type="checkbox" name="VaiTroPhuId" value="@v.VaiTroId" class="chkVaiTroPhu" data-vtid="@v.VaiTroId" /> @v.TenVaiTro
+                    </label>
+                }
+            </div>
+            <div style="text-align:right;margin-top:14px">
+                <button type="button" class="btn btn-default" onclick="document.getElementById('modalSua').style.display='none'">Hủy</button>
+                <button class="btn btn-sua">Lưu</button>
+            </div>
+        }
+        <hr />
+        <h5>Đặt lại mật khẩu</h5>
+        @using (Html.BeginForm("DatLaiMatKhau", "TaiKhoan", new { area = "Admin" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="NguoiDungId" id="dlmkNguoiDungId" />
+            <div class="form-inline">
+                <input type="password" class="form-control" name="MatKhauMoi" placeholder="Mật khẩu mới (≥ 6 ký tự)" minlength="6" required />
+                <button class="btn btn-sua">Đặt lại</button>
+            </div>
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(document).on('click', '.btn-sua-row', function () {
+            var d = $(this).data();
+            $('#suaNguoiDungId, #dlmkNguoiDungId').val(d.id);
+            $('#suaHoTen').val(d.hoten);
+            $('#suaEmail').val(d.email);
+            $('#suaVaiTroId').val($('#suaVaiTroId option').filter(function () { return $(this).text() === d.vaitro; }).val());
+            $('#suaKhoaId').val(d.khoa || '');
+            var phu = (d.vaitrophu || '').toString().split(',').filter(function (x) { return x; });
+            $('.chkVaiTroPhu').prop('checked', false);
+            phu.forEach(function (id) { $('.chkVaiTroPhu[data-vtid="' + id + '"]').prop('checked', true); });
+            $('#modalSua').show();
+        });
+    </script>
+}

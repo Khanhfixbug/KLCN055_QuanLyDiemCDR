@@ -1,0 +1,49 @@
+@using System.Data
+@model DataSet
+@{
+    var dau = Model.Tables[0].Rows[0];
+    int tt = Convert.ToInt32(dau["TrangThai"]);
+    int id = Convert.ToInt32(dau["DotThiId"]);
+    ViewBag.Title = "Duyệt điểm thi tập trung – " + dau["MaHocPhan"];
+}
+<style>
+    .dt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 8px; }
+    @@media (max-width: 767px) { .dt-actions { grid-template-columns: 1fr; } }
+    .dt-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; background: #fafafa; }
+    .dt-card h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+    .dt-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .dt-inline input[type=text] { flex: 1 1 200px; min-width: 0; }
+    .dt-download { color: #1d4ed8; text-decoration: underline; }
+</style>
+<div class="page-card">
+    <p><a href="@Url.Action("Index")">&larr; Danh sách đợt thi</a></p>
+    <h2 class="page-title">Duyệt điểm thi tập trung</h2>
+    @if (TempData["ThongBao"] != null) { <div class="alert alert-success">@TempData["ThongBao"]</div> }
+    @if (TempData["Loi"] != null) { <div class="alert alert-danger">@TempData["Loi"]</div> }
+
+    @if (tt == 2)
+    {
+        <div class="dt-actions">
+            <div class="dt-card">
+                <h3>Duyệt</h3>
+                <form method="post" action="@Url.Action("Duyet", new { id })" class="dt-inline" onsubmit="return confirm('Duyệt điểm thi tập trung này?');">
+                    @Html.AntiForgeryToken()
+                    <input type="text" name="GhiChu" class="form-control" placeholder="Ghi chú (không bắt buộc)" aria-label="Ghi chú (không bắt buộc)" />
+                    <button type="submit" class="btn btn-success">Duyệt</button>
+                </form>
+            </div>
+            <div class="dt-card">
+                <h3>Từ chối</h3>
+                <form method="post" action="@Url.Action("TuChoi", new { id })" class="dt-inline" onsubmit="return confirm('Từ chối và trả về CNHP?');">
+                    @Html.AntiForgeryToken()
+                    <input type="text" name="LyDo" class="form-control" placeholder="Lý do từ chối (bắt buộc)" aria-label="Lý do từ chối" required />
+                    <button type="submit" class="btn btn-danger">Từ chối</button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <p><a class="dt-download" href="@Url.Action("XuatTongHop", new { id })">Tải bảng tổng hợp điểm (Excel)</a></p>
+
+    @Html.Partial("~/Views/Shared/_DotThiXem.cshtml", Model)
+</div>

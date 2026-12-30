@@ -1,0 +1,131 @@
+﻿@model TemplateGocDTO
+@{ ViewBag.Title = "Template đánh giá gốc"; }
+<h3>Template gốc: @Model.TenHocPhan <small>(tỉ lệ % + rubric tiêu chí theo CLO)</small></h3>
+
+<div id="dsBai">
+    @for (int i = 0; i < Model.BaiKiemTra.Count; i++)
+    {
+        var b = Model.BaiKiemTra[i];
+        <div class="bai-card" data-bai-id="@b.BaiKiemTraMauId">
+            <div class="row">
+                <div class="col-sm-4"><label>Tên bài kiểm tra</label><input class="form-control inp-ten-bai" value="@b.TenBaiKiemTra" /></div>
+                <div class="col-sm-3">
+                    <label>Loại</label>
+                    <select class="form-control inp-loai-bai">
+                        @{ var loai = new[] { "ChuyenCan", "BTVN", "Nhom", "CaNhan", "DoAn", "CuoiKy", "DoAnCuoiKy" }; }
+                        @foreach (var l in loai)
+                        {
+                            <option value="@l" selected="@(l == b.LoaiBaiKiemTra)">@l</option>
+}
+                    </select>
+                </div>
+                <div class="col-sm-2"><label>Tỉ lệ %</label><input type="number" class="form-control inp-ty-le" value="@b.TyLePhanTram" min="0" max="100" step="0.5" /></div>
+                <div class="col-sm-3" style="padding-top:25px"><button type="button" class="btn btn-xs btn-danger btn-xoa-bai">Xóa bài</button></div>
+            </div>
+            <table class="table table-bordered tbl-tc">
+                <thead><tr><th>Tiêu chí chấm</th><th style="width:150px">CLO</th><th style="width:110px">Điểm tối đa</th><th style="width:40px"></th></tr></thead>
+                <tbody>
+                    @foreach (var tc in b.TieuChi)
+                    {
+                        <tr data-tc-id="@tc.TieuChiMauId">
+                            <td><input class="form-control inp-ten-tc" value="@tc.TenTieuChi" /></td>
+                            <td><select class="form-control inp-clo sel-clo" data-selected="@tc.CLOId"></select></td>
+                            <td><input type="number" class="form-control inp-diem" value="@tc.DiemToiDa" step="0.25" min="0" /></td>
+                            <td><button type="button" class="btn btn-xs btn-danger btn-xoa-tc">&times;</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-xs btn-success btn-them-tc">+ Thêm tiêu chí</button>
+        </div>
+    }
+</div>
+
+<button class="btn btn-success" id="btnThemBai">+ Thêm bài kiểm tra</button>
+<hr />
+<p>Tổng tỉ lệ: <span id="tongTyLe" class="tong-ty-le bad">0</span>% &nbsp;(phải bằng 100)</p>
+<p>
+    <button class="btn btn-primary btn-lg" id="btnLuuTemplate">Lưu template gốc</button>
+    @Html.ActionLink("Quay lại", "Index", "HocPhan", new { area = "CNHP" }, new { @class = "btn btn-default" })
+</p>
+
+@section scripts {
+    <script>
+    var CLO_DS = [];
+    function dienCLO($scope) {
+        var opts = '<option value="">— không gắn —</option>' +
+            CLO_DS.map(function (c) { return '<option value="' + c.CLOId + '">' + c.MaCLO + '</option>'; }).join('');
+        $scope.find('select.sel-clo').each(function () {
+            var $s = $(this);
+            if ($s.data('filled')) return;
+            $s.html(opts).val(String($s.data('selected') || ''));
+            $s.data('filled', 1);
+        });
+    }
+    cnhp.get('@Url.Action("Lay", "DeCuong", new { area = "CNHP" })', { hocPhanId: @Model.HocPhanId })
+        .done(function (r) { if (r.success) { CLO_DS = r.data.CLOs || []; dienCLO($(document)); } });
+
+    function capNhatTong() {
+        var t = 0;
+        $('.inp-ty-le').each(function () { t += parseFloat(this.value || 0); });
+        $('#tongTyLe').text(t).toggleClass('ok', t === 100).toggleClass('bad', t !== 100);
+    }
+    $(document).on('input change', '.inp-ty-le', capNhatTong);
+    capNhatTong();
+
+    $(document).on('click', '.btn-xoa-bai', function () { if (confirm('Xóa bài kiểm tra này?')) $(this).closest('.bai-card').remove(); capNhatTong(); });
+    $(document).on('click', '.btn-xoa-tc', function () { $(this).closest('tr').remove(); });
+    $(document).on('click', '.btn-them-tc', function () {
+        var $tb = $(this).closest('.bai-card').find('.tbl-tc tbody');
+        $tb.append('<tr data-tc-id="0"><td><input class="form-control inp-ten-tc" /></td>' +
+                   '<td><select class="form-control inp-clo sel-clo" data-selected=""></select></td>' +
+                   '<td><input type="number" class="form-control inp-diem" step="0.25" min="0" /></td>' +
+                   '<td><button type="button" class="btn btn-xs btn-danger btn-xoa-tc">&times;</button></td></tr>');
+        dienCLO($(this).closest('.bai-card'));
+    });
+
+    $('#btnThemBai').click(function () {
+        var html = '<div class="bai-card" data-bai-id="0"><div class="row">' +
+            '<div class="col-sm-4"><label>Tên bài kiểm tra</label><input class="form-control inp-ten-bai" /></div>' +
+            '<div class="col-sm-3"><label>Loại</label><select class="form-control inp-loai-bai">' +
+            '<option>ChuyenCan</option><option>BTVN</option><option selected>Nhom</option><option>CaNhan</option><option>DoAn</option><option>CuoiKy</option><option>DoAnCuoiKy</option></select></div>' +
+            '<div class="col-sm-2"><label>Tỉ lệ %</label><input type="number" class="form-control inp-ty-le" value="0" min="0" max="100" step="0.5" /></div>' +
+            '<div class="col-sm-3" style="padding-top:25px"><button type="button" class="btn btn-xs btn-danger btn-xoa-bai">Xóa bài</button></div></div>' +
+            '<table class="table table-bordered tbl-tc"><thead><tr><th>Tiêu chí chấm</th><th style="width:150px">CLO</th><th style="width:110px">Điểm tối đa</th><th style="width:40px"></th></tr></thead><tbody></tbody></table>' +
+            '<button type="button" class="btn btn-xs btn-success btn-them-tc">+ Thêm tiêu chí</button></div>';
+        $('#dsBai').append(html);
+        capNhatTong();
+    });
+
+    $('#btnLuuTemplate').click(function () {
+        var tong = 0; $('.inp-ty-le').each(function () { tong += parseFloat(this.value || 0); });
+        if (tong !== 100) { alert('Tổng tỉ lệ các bài phải bằng 100% (hiện ' + tong + '%).'); return; }
+        var ds = [];
+        $('#dsBai .bai-card').each(function () {
+            var $b = $(this);
+            var tcs = [];
+            $b.find('.tbl-tc tbody tr').each(function () {
+                var $t = $(this);
+                tcs.push({
+                    TieuChiMauId: parseInt($t.data('tc-id') || 0),
+                    TenTieuChi: $t.find('.inp-ten-tc').val(),
+                    CLOId: parseInt($t.find('.inp-clo').val() || 0) || null,
+                    DiemToiDa: parseFloat($t.find('.inp-diem').val() || 0),
+                    ThuTu: 0
+                });
+            });
+            ds.push({
+                BaiKiemTraMauId: parseInt($b.data('bai-id') || 0),
+                TenBaiKiemTra: $b.find('.inp-ten-bai').val(),
+                LoaiBaiKiemTra: $b.find('.inp-loai-bai').val(),
+                TyLePhanTram: parseFloat($b.find('.inp-ty-le').val() || 0),
+                ThuTu: 0,
+                TieuChi: tcs
+            });
+        });
+        cnhp.post('@Url.Action("Luu", "Template", new { area = "CNHP" })', { HocPhanId: @Model.HocPhanId, BaiKiemTra: ds })
+            .done(function (r) { alert(r.message); if (r.success) location.reload(); })
+            .fail(cnhp.baoLoi);
+    });
+    </script>
+}

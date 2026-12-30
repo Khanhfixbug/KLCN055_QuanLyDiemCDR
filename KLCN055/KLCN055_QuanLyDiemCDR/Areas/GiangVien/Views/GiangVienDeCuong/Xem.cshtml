@@ -1,0 +1,64 @@
+﻿@model KLCN055_QuanLyDiemCDR.Areas.GiangVien.Data.ViewModels.GvDeCuongVM
+<div class="alert alert-success">
+    <b>Bản hiện hành</b> — duyệt lần @(Model.LanPheDuyet ?? 1), ngày @(Model.NgayDuyet?.ToString("dd/MM/yyyy") ?? "–")
+    @if (!string.IsNullOrEmpty(Model.ApDungTuHocKyTen))
+    {<span>· áp dụng từ @Model.ApDungTuHocKyTen</span>}
+    · @Html.ActionLink("Tải .docx", "TaiWord", new { hocPhanId = Model.HocPhanId })
+</div>
+
+<h4>1. Thông tin chung</h4>
+<p>
+    @Model.TenMonHoc — @Model.TenTiengAnh · @Model.SoTinChi TC · @Model.DonViPhuTrach<br />
+    Tiết: LT @Model.SoTietLyThuyet / TH @Model.SoTietTH / tự học @Model.SoGioTuHoc<br />
+    Tiên quyết: @Model.HocPhanTienQuyet · Học trước: @Model.HocPhanHocTruoc · Song hành: @Model.HocPhanSongHanh
+</p>
+
+<h4>3. Mô tả học phần</h4><p>@Model.MoTaHocPhan</p>
+
+<h4>4. Chuẩn đầu ra (CLO → PLO)</h4>
+<table class="table table-bordered">
+    <thead><tr><th>PLO</th><th>CLO</th><th>Mô tả</th><th>Mức</th><th>Ngưỡng</th></tr></thead>
+    <tbody>
+        @foreach (var c in Model.CLOs)
+        {
+            <tr><td>@c.DanhSachMaPLO</td><td>@c.MaCLO</td><td>@c.MoTa</td><td>@c.MucNangLuc</td><td>@c.NguongDat%</td></tr>
+}
+</tbody>
+</table>
+
+<h4>5. Nội dung học phần</h4>
+<table class="table table-bordered">
+    <thead><tr><th>Chương</th><th>CLO</th><th>LT / TH / Tự học</th></tr></thead>
+    <tbody>
+        @foreach (var c in Model.Chuongs)
+        {
+            <tr><td>@c.TenChuong</td><td>@c.CLODapUng</td><td>@c.LT / @c.TH / @c.TuHoc</td></tr>
+}
+</tbody>
+</table>
+
+<h4>6. Phương pháp dạy & học</h4>
+<table class="table table-bordered">
+    <thead><tr><th>PP dạy</th><th>PP học</th><th>CLO</th></tr></thead>
+    <tbody>
+        @foreach (var p in Model.PPs)
+        {
+            <tr><td>@p.TenPP</td><td>@p.TenCachHoc</td><td>@p.KienThuc @p.KNCaNhan @p.KNHom @p.TuChu</td></tr>
+}
+</tbody>
+</table>
+
+<h4>7. Kế hoạch đánh giá</h4>
+<table class="table table-bordered">
+    <thead><tr><th>Hoạt động</th><th>Thời điểm</th><th>Tỉ lệ</th></tr></thead>
+    <tbody>
+        @foreach (var b in Model.BaiDanhGias)
+        {
+            <tr><td>@b.TenBai</td><td>@b.ThoiDiem</td><td>@b.TiLe%</td></tr>
+}
+</tbody>
+</table>
+
+<h4>8. Nguồn học liệu</h4>
+<ul>@foreach (var t in Model.TaiLieus)
+{<li>@t.TenTaiLieu <i>(@t.LoaiTaiLieu)</i></li>}</ul>

@@ -1,0 +1,192 @@
+@using System.Data
+@using System.Linq
+@using KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs
+@using KLCN055_QuanLyDiemCDR.Areas.TBM.Data.Repositories
+@model DataSet
+@* Kết quả đạt PLO theo CTĐT và khóa: dùng chung cho TBM và BCN Khoa. Model = kết quả sp_BaoCao_PLO_TheoKhoa (3 bảng) hoặc null. *@
+@{
+    var dsCTDT = ViewBag.DsCTDT as List<CTDTDto> ?? new List<CTDTDto>();
+    var dsKhoa = ViewBag.DsKhoa as List<string> ?? new List<string>();
+    string maCTDT = ViewBag.MaCTDT as string ?? "";
+    string maKhoa = ViewBag.MaKhoa as string ?? "";
+    string loi = ViewBag.Loi as string;
+}
+<style>
+    .plo-bar { background:#f6f8fa; border:1px solid #e3e6e8; border-radius:4px; padding:10px 14px; margin:8px 0 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .plo-bar select { height:34px; font-size:13px; }
+    .plo-note { color:#6b7280; font-size:13px; margin:0 0 12px; }
+    .plo-tbl { width:100%; border-collapse:collapse; margin-bottom:22px; }
+    .plo-tbl th { background:#34495e; color:#fff; font-weight:600; font-size:13px; padding:8px 10px; text-align:left; }
+    .plo-tbl td { border-bottom:1px solid #e3e6e8; padding:7px 10px; font-size:13px; vertical-align:middle; }
+    .plo-c { text-align:center !important; }
+    .plo-pill { display:inline-block; padding:2px 10px; border-radius:10px; font-size:12px; color:#fff; }
+    .plo-ok { background:#15803d; } .plo-no { background:#c62828; } .plo-na { background:#6b7280; } .plo-wn { background:#d97706; }
+    .plo-meter { background:#e5e7eb; border-radius:4px; height:8px; width:90px; display:inline-block; vertical-align:middle; margin-right:6px; overflow:hidden; }
+    .plo-meter > i { display:block; height:100%; background:#15803d; }
+    .plo-cell-bad { background:#ffebee; color:#c62828; font-weight:600; }
+    h4.plo-h { margin:6px 0 10px; font-size:15px; font-weight:600; }
+</style>
+
+<form method="get" action="@Url.Action("Index")" class="plo-bar">
+    <strong style="font-size:13px">Chương trình đào tạo:</strong>
+    <select name="maCTDT" class="form-control" style="width:340px" onchange="this.form.maKhoa.value='';this.form.submit()">
+        @foreach (var c in dsCTDT)
+        {
+            <option value="@c.MaCTDT" @(c.MaCTDT == maCTDT ? "selected" : "")>@c.MaCTDT - @c.TenCTDT</option>
+        }
+    </select>
+    <strong style="font-size:13px">Khóa:</strong>
+    <select name="maKhoa" class="form-control" style="width:160px" onchange="this.form.submit()">
+        <option value="">Tất cả khóa</option>
+        @foreach (var k in dsKhoa)
+        {
+            <option value="@k" @(k == maKhoa ? "selected" : "")>@k</option>
+        }
+    </select>
+    @if (Model != null)
+    {
+        <a class="btn btn-ducuong btn-sm" style="margin-left:auto"
+           href="@Url.Action("XuatExcel", new { maCTDT = maCTDT, maKhoa = maKhoa })">Xuất Excel</a>
+    }
+</form>
+
+<p class="plo-note">
+    Điểm PLO = trung bình có trọng số tín chỉ của điểm các CLO gắn với PLO, chỉ tính <b>học phần cốt lõi</b> ở các lớp đã được
+    <b>công bố điểm</b> (học lại thì lấy lần gần nhất). PLO <b>đạt</b> khi từ <b>4,0</b> trở lên (thang 10), theo QĐ 5396/QĐ-DCT.
+</p>
+
+@if (loi != null)
+{
+    <div class="alert alert-danger">@loi</div>
+}
+else if (Model == null)
+{
+    <p class="text-muted">Chọn chương trình đào tạo để xem kết quả.</p>
+}
+else
+{
+    var plo = Model.Tables[0];
+    var dsMaPLO = plo.AsEnumerable().Select(r => Convert.ToString(r["MaPLO"])).ToList();
+    var dsSV = PLOBaoCaoRepository.GhepCotTheoPLO(Model.Tables[1], dsMaPLO);
+    int siSo = Convert.ToInt32(Model.Tables[2].Rows[0][0]);
+    int soChuaDat = dsSV.Count(s => s.CoPLOChuaDat);
+
+    <p><b>Sĩ số:</b> @siSo sinh viên · <b>có điểm PLO:</b> @dsSV.Count · <b>có PLO chưa đạt:</b> @soChuaDat</p>
+
+    <h4 class="plo-h">Tổng hợp theo PLO</h4>
+    <table class="plo-tbl">
+        <thead>
+            <tr>
+                <th style="width:80px">PLO</th><th>Nội dung</th>
+                <th class="plo-c" style="width:100px">SV có điểm</th><th class="plo-c" style="width:80px">SV đạt</th>
+                <th style="width:160px">Tỷ lệ đạt</th><th class="plo-c" style="width:90px">Điểm TB</th>
+                <th style="width:200px">Tình trạng</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (DataRow r in plo.Rows)
+            {
+                int coDiem = Convert.ToInt32(r["TongSVCoDiem"]);
+                int soCLO = Convert.ToInt32(r["SoCLOCotLoi"]);
+                decimal ty = r["TyLeDat"] == DBNull.Value ? 0 : Convert.ToDecimal(r["TyLeDat"]);
+                string tyChuoi = ty.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                <tr>
+                    <td><b>@r["MaPLO"]</b></td>
+                    <td>@r["NoiDungPLO"]</td>
+                    <td class="plo-c">@coDiem</td>
+                    <td class="plo-c">@r["SoSVDat"]</td>
+                    <td>
+                        @if (coDiem > 0)
+                        {
+                            <span class="plo-meter"><i style="width:@(tyChuoi)%"></i></span><span>@(tyChuoi)%</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                    <td class="plo-c">@(r["DiemTB"] == DBNull.Value ? "—" : Convert.ToDecimal(r["DiemTB"]).ToString("0.00"))</td>
+                    <td>
+                        @if (soCLO == 0)
+                        {
+                            <span class="plo-pill plo-wn" title="Chưa có CLO của học phần cốt lõi nào gắn với PLO này">Chưa có học phần cốt lõi</span>
+                        }
+                        else if (coDiem == 0)
+                        {
+                            <span class="plo-pill plo-na">Chưa có điểm công bố</span>
+                        }
+                        else if (ty >= 100)
+                        {
+                            <span class="plo-pill plo-ok">Mọi SV đạt</span>
+                        }
+                        else
+                        {
+                            <span class="plo-pill plo-no">@(coDiem - Convert.ToInt32(r["SoSVDat"])) SV chưa đạt</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h4 class="plo-h">
+        Điểm PLO từng sinh viên
+        <label style="font-weight:400;font-size:13px;margin-left:14px">
+            <input type="checkbox" id="ploChiChuaDat" /> Chỉ hiện sinh viên có PLO chưa đạt
+        </label>
+    </h4>
+    if (dsSV.Count == 0)
+    {
+        <p class="text-muted">Chưa có sinh viên nào có điểm PLO (cần lớp học phần cốt lõi đã được công bố điểm).</p>
+    }
+    else
+    {
+        <table class="plo-tbl" id="ploSV">
+            <thead>
+                <tr>
+                    <th>MSSV</th><th>Họ tên</th><th>Lớp</th><th>Khóa</th>
+                    @foreach (var ma in dsMaPLO)
+                    {
+                        <th class="plo-c">@ma</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sv in dsSV)
+                {
+                    <tr data-chua="@(sv.CoPLOChuaDat ? 1 : 0)">
+                        <td>@sv.MaSV</td><td>@sv.HoTen</td><td>@sv.Lop</td><td>@(sv.MaKhoa ?? "—")</td>
+                        @foreach (var ma in dsMaPLO)
+                        {
+                            decimal? d;
+                            sv.Diem.TryGetValue(ma, out d);
+                            if (!d.HasValue)
+                            {
+                                <td class="plo-c text-muted">—</td>
+                            }
+                            else if (!sv.Dat[ma])
+                            {
+                                <td class="plo-c plo-cell-bad">@d.Value.ToString("0.00")</td>
+                            }
+                            else
+                            {
+                                <td class="plo-c">@d.Value.ToString("0.00")</td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <script>
+            (function () {
+                var cb = document.getElementById('ploChiChuaDat');
+                if (!cb) return;
+                cb.addEventListener('change', function () {
+                    var rows = document.querySelectorAll('#ploSV tbody tr');
+                    for (var i = 0; i < rows.length; i++)
+                        rows[i].style.display = (cb.checked && rows[i].getAttribute('data-chua') !== '1') ? 'none' : '';
+                });
+            })();
+        </script>
+    }
+}

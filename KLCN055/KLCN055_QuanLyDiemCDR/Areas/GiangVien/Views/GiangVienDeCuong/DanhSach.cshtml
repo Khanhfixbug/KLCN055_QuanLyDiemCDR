@@ -1,0 +1,104 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.GiangVien.Data.ViewModels.GvMonVM>
+@{
+    ViewBag.Title = "Đề cương học phần";
+}
+
+<style>
+    .dc-wrap { max-width: 1200px; margin: 0 auto; padding: 28px 24px 44px; font-family: 'Inter', system-ui, 'Segoe UI', Roboto, Arial, sans-serif; color: var(--ink, #0F172A); }
+    .dc-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #94A3B8); margin: 0 0 6px; }
+    .dc-h1 { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+    .dc-sub { font-size: 13px; color: var(--muted, #94A3B8); margin: 8px 0 22px; }
+    .dc-card { background: var(--surface, #fff); border: 1px solid var(--line-soft, #EEF2F7); border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06); overflow: hidden; }
+    .dc-tblwrap { overflow-x: auto; }
+    .dc-tbl { width: 100%; border-collapse: collapse; min-width: 860px; }
+    .dc-tbl thead th { background: #F8FAFC; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted, #94A3B8); padding: 11px 16px; border-bottom: 1px solid var(--line-soft, #EEF2F7); white-space: nowrap; }
+    .dc-tbl tbody td { padding: 14px 16px; font-size: 13.5px; border-bottom: 1px solid var(--line-soft, #EEF2F7); vertical-align: middle; }
+    .dc-tbl tbody tr:last-child td { border-bottom: none; }
+    .dc-tbl tbody tr:hover { background: #F8FAFC; }
+    .dc-ma { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .dc-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .dc-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+    .dc-pill.ok   { background: var(--ok-bg, #DCFCE7);   color: var(--ok-ink, #166534); }
+    .dc-pill.blue { background: var(--brand-100, #DBEAFE); color: #1E40AF; }
+    .dc-pill.warn { background: var(--warn-bg, #FEF3C7); color: var(--warn-ink, #92400E); }
+    .dc-pill.bad  { background: var(--bad-bg, #FEE2E2);  color: var(--bad-ink, #991B1B); }
+    .dc-pill.grey { background: #F1F5F9; color: var(--ink-2, #475569); }
+    .dc-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid transparent; white-space: nowrap; }
+    .dc-btn--primary { background: var(--brand, #2563EB); color: #fff; }
+    .dc-btn--primary:hover { background: var(--brand-700, #1D4ED8); color: #fff; text-decoration: none; }
+    .dc-note { font-size: 12px; color: var(--muted, #94A3B8); }
+    .dc-empty { padding: 40px 20px; text-align: center; color: var(--muted, #94A3B8); font-size: 13.5px; }
+</style>
+
+<div class="dc-wrap">
+    <p class="dc-eyebrow">Tài liệu giảng dạy</p>
+    <h1 class="dc-h1">Đề cương học phần</h1>
+    <p class="dc-sub">Giảng viên xem &amp; tải đề cương chính thức (bản Word) kể từ khi <b>TBM ký duyệt</b> trở đi.</p>
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Loi"]</div>
+    }
+
+    <div class="dc-card">
+        <div class="dc-tblwrap">
+            <table class="dc-tbl">
+                <thead>
+                    <tr>
+                        <th style="width:130px">Mã HP</th>
+                        <th>Tên môn</th>
+                        <th style="width:190px">Trạng thái</th>
+                        <th style="width:160px">Duyệt lần / ngày</th>
+                        <th style="width:210px">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || Model.Count == 0)
+                    {
+                        <tr><td colspan="5" class="dc-empty">Bạn chưa được phân công giảng dạy học phần nào.</td></tr>
+                    }
+                    @foreach (var m in Model)
+                    {
+                        var tt = (m.TrangThai ?? "").Trim();
+
+                        /* ✅ FIX LÕI: được tải từ mốc TBM đã ký (DaDuyet) TRỞ ĐI —
+                           gồm cả ChoDuyetBCN và ChinhThuc, không phụ thuộc cờ m.DaDuyet */
+                        bool duocTai = m.DaDuyet
+                                    || string.Equals(tt, "DaDuyet",     StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(tt, "ChoDuyetBCN", StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(tt, "ChinhThuc",   StringComparison.OrdinalIgnoreCase);
+
+                        /* Nhãn thân thiện + màu pill */
+                        string nhan, mau;
+                        if (m.DeCuongId == null)                                              { nhan = "Chưa có đề cương";        mau = "grey"; }
+                        else if (tt.Equals("ChinhThuc",   StringComparison.OrdinalIgnoreCase)) { nhan = "Đã chính thức (BCN duyệt)"; mau = "ok";   }
+                        else if (tt.Equals("ChoDuyetBCN", StringComparison.OrdinalIgnoreCase)) { nhan = "TBM đã ký – chờ BCN";      mau = "blue"; }
+                        else if (tt.Equals("DaDuyet",     StringComparison.OrdinalIgnoreCase)) { nhan = "TBM đã ký";                mau = "blue"; }
+                        else if (tt.Equals("ChoDuyet",    StringComparison.OrdinalIgnoreCase)) { nhan = "Chờ TBM duyệt";            mau = "warn"; }
+                        else if (tt.Equals("TuChoi",      StringComparison.OrdinalIgnoreCase)) { nhan = "TBM từ chối";              mau = "bad";  }
+                        else if (tt.Equals("BCNTuChoi",   StringComparison.OrdinalIgnoreCase)) { nhan = "BCN từ chối";              mau = "bad";  }
+                        else                                                                     { nhan = tt.Length == 0 ? "Dự thảo" : tt; mau = "grey"; }
+
+                        <tr>
+                            <td class="dc-ma">@m.MaHocPhan</td>
+                            <td>@m.TenMonHoc</td>
+                            <td><span class="dc-pill @mau">@nhan</span></td>
+                            <td>@(m.LanPheDuyet?.ToString() ?? "–") / @(m.NgayDuyet?.ToString("dd/MM/yyyy") ?? "–")</td>
+                            <td>
+                                @if (duocTai)
+                                {
+                                    @Html.ActionLink("⬇ Tải đề cương (.docx)", "TaiWord",
+                                        new { hocPhanId = m.HocPhanId }, new { @class = "dc-btn dc-btn--primary" })
+                                }
+                                else
+                                {
+                                    <span class="dc-note">Chỉ tải được từ khi TBM ký duyệt</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

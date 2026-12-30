@@ -1,0 +1,198 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.MaTranFullDto>
+@{
+    ViewBag.Title = "Ma trận học phần – PLO";
+    var dsCTDT = ViewBag.DsCTDT as List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CTDTDto>;
+    string loc = ViewBag.MaCTDTLoc;
+}
+
+<div class="page-card">
+    <h2 class="page-title">Ma trận học phần – PLO (chỉ xem)</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @using (Html.BeginForm("MaTranPLO", "HocPhan", new { area = "TBM" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px" }))
+    {
+        <label style="font-weight:600;margin-right:8px">Chọn CTĐT:</label>
+        <select name="maCTDT" class="form-control" style="width:340px" onchange="this.form.submit()">
+            @foreach (var c in dsCTDT)
+            {
+                if (c.MaCTDT == loc)
+                {
+                    <option value="@c.MaCTDT" selected>@c.TenCTDT</option>
+                }
+                else
+                {
+                    <option value="@c.MaCTDT">@c.TenCTDT</option>
+                }
+            }
+        </select>
+    }
+
+    @* ===== Ô TÌM KIẾM MÔN HỌC ===== *@
+    <div class="form-group" style="margin:12px 0">
+        <label style="font-weight:600;margin-right:8px">🔍 Tìm môn học:</label>
+        <input type="text" id="txtTimMon" class="form-control"
+               style="width:320px;display:inline-block"
+               placeholder="Nhập tên môn (VD: dữ liệu, co so...)..." />
+        <button type="button" id="btnXoaTim" class="btn btn-default" style="margin-left:6px">✖ Xoá</button>
+        <span id="txtKetQua" class="text-muted small" style="margin-left:10px"></span>
+    </div>
+
+    <div class="panel-head">Nhấp nút "📤 Đề xuất" ở dòng muốn sửa → điền giá trị PLO mới ở form dưới → gửi BCN duyệt</div>
+    <div class="table-responsive" style="max-height:420px;overflow-y:auto">
+        <table class="table table-cdr" id="tblMaTran" style="min-width:1500px;margin-bottom:0">
+            <thead>
+                <tr>
+                    <th class="text-center">STT</th>
+                    <th>Mã HP</th>
+                    <th>Tên môn học</th>
+                    <th>Khối KT</th>
+                    <th class="text-center">TC</th>
+                    <th>Loại</th>
+                    <th class="text-center">PLO1</th>
+                    <th class="text-center">PLO2</th>
+                    <th class="text-center">PLO3</th>
+                    <th class="text-center">PLO4</th>
+                    <th class="text-center">PLO5</th>
+                    <th class="text-center">PLO6</th>
+                    <th class="text-center">PLO7</th>
+                    <th class="text-center">PLO8</th>
+                    <th class="text-center">PLO9</th>
+                    <th class="text-center"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr data-ma="@r.MaHocPhan" data-ten="@r.TenMonHoc"
+                        data-plo1="@r.PLO1" data-plo2="@r.PLO2" data-plo3="@r.PLO3" data-plo4="@r.PLO4" data-plo5="@r.PLO5"
+                        data-plo6="@r.PLO6" data-plo7="@r.PLO7" data-plo8="@r.PLO8" data-plo9="@r.PLO9">
+                        <td class="text-center">@r.STT</td>
+                        <td><b>@r.MaHocPhan</b></td>
+                        <td>@r.TenMonHoc</td>
+                        <td>@r.KhoiKienThuc</td>
+                        <td class="text-center">@r.SoTinChi</td>
+                        <td>@r.LoaiHP</td>
+                        <td class="text-center">@r.PLO1</td>
+                        <td class="text-center">@r.PLO2</td>
+                        <td class="text-center">@r.PLO3</td>
+                        <td class="text-center">@r.PLO4</td>
+                        <td class="text-center">@r.PLO5</td>
+                        <td class="text-center">@r.PLO6</td>
+                        <td class="text-center">@r.PLO7</td>
+                        <td class="text-center">@r.PLO8</td>
+                        <td class="text-center">@r.PLO9</td>
+                        <td class="text-center"><button type="button" class="btn btn-ducuong btn-sm btn-de-xuat">📤 Đề xuất</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="page-card">
+    <div class="panel-head" style="border-radius:4px">📝 Đề xuất sửa ma trận PLO (gửi BCN Khoa duyệt)</div>
+    <div style="padding:15px 8px 5px">
+        @using (Html.BeginForm("GuiYeCauMaTran", "HocPhan", new { area = "TBM" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="maCTDTLoc" value="@loc" />
+            <div class="row">
+                <div class="col-md-4 form-group">
+                    <label>Môn học đề xuất</label>
+                    <input id="txtMaHPYC" class="form-control" name="MaHocPhan" readonly style="background:#e9ecef" required />
+                </div>
+                <div class="col-md-8 form-group">
+                    <label>Mô tả lý do *</label>
+                    <input class="form-control" name="MoTaYeCau" placeholder="VD: Đề nghị nâng PLO2 từ C3 lên C4..." required />
+                </div>
+            </div>
+            <div class="form-inline" style="flex-wrap:wrap;gap:6px">
+                @for (int i = 1; i <= 9; i++)
+                {
+                    <span style="margin-right:8px">
+                        <b>PLO@i:</b>
+                        <select class="form-control" name="@("PLO" + i)" style="width:80px;height:30px;padding:2px 4px;font-size:13px;display:inline-block">
+                            <option value="">— giữ nguyên —</option>
+                        </select>
+                    </span>
+                }
+            </div>
+            <p class="text-muted small">Ô "— giữ nguyên —" nghĩa là không đề xuất thay đổi PLO đó. Quy tắc ký hiệu: PLO1–2 nhóm C, PLO3–4 & 6,7,9 nhóm P, PLO5 nhóm A, PLO8 nhóm R; mỗi nhóm 6 mức (1–6).</p>
+            <button class="btn btn-ducuong">📤 Gửi yêu cầu sửa ma trận</button>
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            // ====== HÀM BỎ DẤU TIẾNG VIỆT ======
+            function khongDau(s) {
+                if (!s) return '';
+                return s.normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+                    .toLowerCase();
+            }
+
+            // ====== LỌC BẢNG THEO TÊN MÔN ======
+            function locBang() {
+                var kw = khongDau($('#txtTimMon').val().trim());
+                var visible = 0;
+                $('#tblMaTran tbody tr').each(function () {
+                    // Cột thứ 3 (index 2) là cột "Tên môn học"
+                    var ten = khongDau($(this).find('td:eq(2)').text());
+                    if (kw === '' || ten.indexOf(kw) >= 0) {
+                        $(this).show(); visible++;
+                    } else {
+                        $(this).hide();
+                    }
+                });
+                $('#txtKetQua').text(kw === '' ? '' : '→ tìm thấy ' + visible + ' môn');
+            }
+
+            // Gõ là lọc ngay, không cần bấm nút
+            $('#txtTimMon').on('input', locBang);
+
+            // Nút xoá bộ lọc
+            $('#btnXoaTim').on('click', function () {
+                $('#txtTimMon').val('');
+                locBang();
+                $('#txtTimMon').focus();
+            });
+        });
+
+        // ====== XỬ LÝ NÚT "ĐỀ XUẤT" ======
+        $(document).on('click', '.btn-de-xuat', function () {
+            var d = $(this).closest('tr').data();
+            $('#txtMaHPYC').val(d.ma);
+            for (var i = 1; i <= 9; i++) {
+                var cur = d['plo' + i];
+                var $sel = $('select[name="PLO' + i + '"]');
+                $sel.empty().append('<option value="">— giữ nguyên —</option>');
+
+                // Xác định nhóm PLO
+                var nhom = 'P';
+                if (i <= 2) { nhom = 'C'; }
+                else if (i == 5) { nhom = 'A'; }
+                else if (i == 8) { nhom = 'R'; }
+
+                // Tạo 6 mức cho nhóm
+                for (var j = 1; j <= 6; j++) {
+                    var v = nhom + j;
+                    var selected = (v === cur) ? 'selected' : '';
+                    $sel.append('<option value="' + v + '" ' + selected + '>' + v + '</option>');
+                }
+                // Nếu giá trị hiện tại không thuộc nhóm (dữ liệu cũ), thêm vào để không mất
+                if (cur && cur.indexOf(nhom) !== 0) {
+                    $sel.prepend('<option value="' + cur + '" selected>' + cur + ' (cũ)</option>');
+                }
+            }
+            $('.btn-de-xuat').css('opacity', 1); $(this).css('opacity', 0.5);
+            $('html,body').animate({ scrollTop: $('.page-card:last').offset().top - 80 }, 300);
+        });
+    </script>
+}

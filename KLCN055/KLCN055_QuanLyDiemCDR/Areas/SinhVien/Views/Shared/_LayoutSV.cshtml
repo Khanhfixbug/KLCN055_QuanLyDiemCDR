@@ -1,0 +1,164 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title - Hệ thống quản lý CDR | Sinh viên</title>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/site.css" rel="stylesheet" />
+    <style>
+        :root {
+            --brand-color: #0D6EFD;
+            --brand-color-dark: #0B5ED7;
+        }
+
+        .navbar-brand-theme {
+            background-color: var(--brand-color) !important;
+        }
+
+            .navbar-brand-theme .nav-link,
+            .navbar-brand-theme .navbar-brand,
+            .navbar-brand-theme .navbar-text {
+                color: #ffffff !important;
+            }
+
+                .navbar-brand-theme .nav-link:hover {
+                    color: #d6e9ff !important;
+                }
+
+        footer {
+            border-top-color: var(--brand-color) !important;
+        }
+
+        .panel {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            background: #fff;
+        }
+
+        .panel-heading {
+            padding: 10px 15px;
+            border-bottom: 1px solid #ddd;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .panel-body {
+            padding: 15px;
+        }
+
+        .panel-default > .panel-heading {
+            background: #f5f5f5;
+        }
+
+        .panel-primary > .panel-heading {
+            background: #337ab7;
+            color: #fff;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .label {
+            display: inline-block;
+            padding: .3em .6em;
+            font-size: 75%;
+            font-weight: 700;
+            color: #fff;
+            border-radius: .25em;
+        }
+
+        .label-default {
+            background: #777;
+        }
+
+        .label-success {
+            background: #5cb85c;
+        }
+
+        .label-danger {
+            background: #d9534f;
+        }
+
+        .label-warning {
+            background: #f0ad4e;
+        }
+
+        .label-info {
+            background: #5bc0de;
+        }
+
+        .label-primary {
+            background: #337ab7;
+        }
+
+        .text-muted {
+            color: #6c757d;
+        }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-brand-theme">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="@Url.Action("Index", "SinhVien", new { area = "SinhVien" })">
+                🎓 Hệ thống CDR - Sinh viên
+            </a>
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-toggle="collapse" data-target="#navSV"
+                    style="background:none; border:1px solid rgba(255,255,255,.4); color:#fff;">
+                ☰
+            </button>
+            <div class="collapse navbar-collapse" id="navSV">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "SinhVien", new { area = "SinhVien" })">
+                            Kết quả học tập (GPA &amp; CDR)
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("ThongTin", "Account", new { area = "" })"
+                           title="Xem trang cá nhân">
+                            👤 @(Session["HoTen"] ?? Session["TaiKhoan"] ?? "")
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("DangXuat", "Account", new { area = "" })">Đăng xuất</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4" style="padding-left:24px; padding-right:24px;">
+        @if (TempData["ThongBao"] != null)
+        {
+            <div class="alert alert-success">@TempData["ThongBao"]</div>
+        }
+        @if (TempData["Loi"] != null)
+        {
+            <div class="alert alert-danger">
+                <strong>⚠ Thông báo:</strong> @TempData["Loi"]
+            </div>
+        }
+        @RenderBody()
+    </div>
+
+    <footer class="text-center text-muted py-3 mt-5 border-top">
+        <p>&copy; 2026 - Hệ thống Quản lý & Đánh giá Chuẩn đầu ra Học phần (OBE)</p>
+    </footer>
+
+    <script src="~/Scripts/jquery-3.7.1.min.js"></script>
+    @Html.AntiForgeryToken()
+    <script>
+        // Mọi POST đều được AntiForgeryGlobalAttribute kiểm tra: gửi kèm token cho các lệnh AJAX của jQuery
+        $.ajaxSetup({ headers: { 'X-Request-Verification-Token': $('input[name="__RequestVerificationToken"]').last().val() } });
+    </script>
+    <script src="~/Scripts/bootstrap.bundle.min.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

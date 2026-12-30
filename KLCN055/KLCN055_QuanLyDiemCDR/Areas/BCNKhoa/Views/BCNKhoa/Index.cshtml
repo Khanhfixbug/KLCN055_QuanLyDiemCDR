@@ -1,0 +1,86 @@
+﻿@{
+    ViewBag.Title = "Trang chủ";
+}
+
+<h2>Xin chào Ban Chủ nhiệm Khoa!</h2>
+<p class="text-muted">Chào mừng bạn đến với Hệ thống quản lý & đánh giá chuẩn đầu ra học phần (OBE).</p>
+
+<div class="row mt-4">
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">Tổng số học phần toàn khoa</h6>
+                <p class="card-text display-6 fw-bold" style="color: var(--brand-color);">
+                    @ViewBag.TongSoHocPhan
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">Tỉ lệ đạt CDR toàn khoa</h6>
+                <p class="card-text display-6 fw-bold text-success">
+                    @ViewBag.TyLeDatCDR%
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">Học phần cần cảnh báo</h6>
+                <p class="card-text display-6 fw-bold text-danger">
+                    @ViewBag.SoHocPhanCanhBao
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <strong>Tổng hợp theo bộ môn</strong>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Bộ môn</th>
+                            <th>Số học phần</th>
+                            <th>Tỉ lệ đạt CDR</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (ViewBag.DanhSachBoMon != null)
+                        {
+                            foreach (var bm in ViewBag.DanhSachBoMon)
+                            {
+                                <tr>
+                                    <td>@bm.TenBoMon</td>
+                                    <td>@bm.SoHocPhan</td>
+                                    <td>@bm.TyLeDatCDR%</td>
+                                    <td>
+                                        <a href="@Url.Action("ChiTiet", "BaoCao", new { area = "BCNKhoa", boMon = bm.TenBoMon })"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            Xem chi tiết
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">Chưa có dữ liệu</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

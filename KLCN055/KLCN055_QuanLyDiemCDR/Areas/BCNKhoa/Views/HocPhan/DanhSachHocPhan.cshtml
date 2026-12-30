@@ -1,0 +1,62 @@
+﻿@model IEnumerable<KLCN055_QuanLyDiemCDR.Models.HocPhan>
+@{
+    ViewBag.Title = "Danh sách học phần";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Quản lý Học phần</h2>
+    <a href="@Url.Action("Create")" class="btn text-white" style="background-color: var(--brand-color);">
+        + Thêm học phần
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Mã lớp HP</th>
+                    <th>Tên môn học</th>
+                    <th>Số TC</th>
+                    <th>Học kỳ</th>
+                    <th>GV phụ trách</th>
+                    <th>Cốt lõi</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var hp in Model)
+                {
+                    <tr>
+                        <td>@hp.MaLopHP</td>
+                        <td>@hp.TenMonHoc</td>
+                        <td>@hp.SoTinChi</td>
+                        <td>@hp.HocKy - @hp.NamHoc</td>
+                        <td>@hp.CanBoGiangDay</td>
+                        <td>
+                            @if (hp.LaHocPhanCotLoi == true)
+                            {
+                                <span class="badge bg-danger">Cốt lõi</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a href="@Url.Action("Edit", new { id = hp.HocPhanId })" class="btn btn-sm btn-outline-secondary">Sửa</a>
+                            @using (Html.BeginForm("Delete", "HocPhan", new { id = hp.HocPhanId }, FormMethod.Post, new { style = "display:inline" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Xác nhận xóa học phần này?');">
+                                    Xóa
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted">Chưa có dữ liệu</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

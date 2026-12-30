@@ -1,0 +1,111 @@
+﻿@using KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs
+@model List<CLOMaTranDto>
+@{
+    ViewBag.Title = "Quy định danh sách CLO";
+    var dsHP = ViewBag.DsHP as List<HocPhanFullDto>;
+    string maChon = ViewBag.MaHocPhanChon;
+    string maCTDT = ViewBag.MaCTDT;
+    string tenMon = maChon;
+    if (dsHP != null)
+    {
+        foreach (var h in dsHP)
+        {
+            if (h.MaHocPhan == maChon) { tenMon = h.TenMonHoc; }
+        }
+    }
+}
+
+<div class="page-card">
+    <h2 class="page-title">Quy định danh sách CLO – @tenMon</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+    @if (ViewBag.LoiSinh != null)
+    {<div class="alert alert-danger">Không đồng bộ được CLO từ ma trận PLO: @ViewBag.LoiSinh</div>}
+
+    @using (Html.BeginForm("Clo", "CTDT", new { area = "BCN" }, FormMethod.Get, new { @class = "form-inline", style = "margin-bottom:15px;flex-wrap:wrap" }))
+    {
+        <input type="hidden" name="maCTDT" value="@maCTDT" />
+        <label style="font-weight:600;margin:0 8px 6px 0">Học phần:</label>
+        <select name="maHocPhan" class="form-control" style="width:380px;margin:0 8px 6px 0" onchange="this.form.submit()">
+            @foreach (var h in dsHP)
+            {
+                if (h.MaHocPhan == maChon)
+                {
+                    <option value="@h.MaHocPhan" selected>@h.MaHocPhan - @h.TenMonHoc</option>
+                }
+                else
+                {
+                    <option value="@h.MaHocPhan">@h.MaHocPhan - @h.TenMonHoc</option>
+                }
+            }
+        </select>
+        <a href="@Url.Action("ChiTiet", new { area = "BCN", maCTDT = maCTDT })" class="btn btn-default" style="margin-bottom:6px">Quay lại ma trận</a>
+    }
+
+    <div class="table-responsive" style="max-height:420px;overflow-y:auto;border:1px solid #dee2e6;border-radius:4px">
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead>
+                <tr>
+                    <th style="width:90px">Mã CLO</th>
+                    <th>Mô tả</th>
+                    <th class="text-center" style="width:80px">Mức NL</th>
+                    <th class="text-center" style="width:120px">Ký hiệu ma trận</th>
+                    <th class="text-center" style="width:100px">Ngưỡng đạt</th>
+                    <th class="text-center" style="width:100px">Ánh xạ PLO</th>
+                    <th class="text-center" style="width:90px">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted">Học phần chưa có PLO nào trong ma trận – hãy chọn PLO ở ma trận, bấm "Lưu" rồi mở lại trang này.</td></tr>
+                }
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td><b style="color:#2c6ea5">@c.MaCLO</b></td>
+                        <td>@c.MoTa</td>
+                        <td class="text-center">@c.MucNangLuc</td>
+                        <td class="text-center">@c.KyHieuMaTran</td>
+                        <td class="text-center">@c.NguongDatPhanTram</td>
+                        <td class="text-center">@c.AnhXaPLO</td>
+                        <td class="text-center">
+                            @* CLO đã có tiêu chí chấm điểm dùng tới thì không bị gỡ khi sinh lại; không dùng emoji (máy thiếu font sẽ ra ô vuông) *@
+                            @if (c.SoTieuChiDangDung > 0)
+                            {
+                                <span class="badge-role" style="background:#6c757d;white-space:nowrap"
+                                      title="CLO đang được dùng trong @c.SoTieuChiDangDung tiêu chí chấm điểm, không bị gỡ khi sinh lại">Đang dùng</span>
+                            }
+                            else
+                            {
+                                <span class="badge-role" style="background:#5bc0de;white-space:nowrap" title="CLO tự sinh từ ma trận PLO">Tự sinh</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel-head" style="border-radius:0 0 4px 4px;border-top:none;margin-top:0">
+        <div class="row" style="margin:0">
+            <div class="col-sm-7" style="font-weight:normal;color:#556">
+                <b>Quy định danh sách CLO (BCN):</b><br />
+                Danh sách mã CLO: <b>@string.Join(", ", Model.Select(m => m.MaCLO))</b><br />
+                <small>CLO tự sinh theo ma trận PLO <b>đã lưu</b>: PLO có số nhỏ hơn đứng trước = CLO1, rồi CLO2, CLO3... (VD ma trận có PLO1, PLO2, PLO3, PLO6 → CLO1→PLO1, CLO2→PLO2, CLO3→PLO3, CLO4→PLO6). CLO "Đang dùng" sẽ không bị gỡ khi sinh lại.</small>
+            </div>
+            <div class="col-sm-5 text-right" style="padding-top:8px">
+                @using (Html.BeginForm("SinhCLO", "CTDT", new { area = "BCN" }, FormMethod.Post, new { style = "display:inline-block" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="MaHocPhan" value="@maChon" />
+                    <input type="hidden" name="maCTDT" value="@maCTDT" />
+                    <button class="btn btn-them">Sinh lại CLO từ Ma trận PLO</button>
+                }
+                <a href="@Url.Action("Clo", new { area = "BCN", maHocPhan = maChon, maCTDT = maCTDT })" class="btn btn-default">Nạp lại</a>
+            </div>
+        </div>
+    </div>
+</div>

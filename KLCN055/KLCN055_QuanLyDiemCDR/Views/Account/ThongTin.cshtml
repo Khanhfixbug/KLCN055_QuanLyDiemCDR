@@ -1,0 +1,136 @@
+﻿@model KLCN055_QuanLyDiemCDR.Models.ThongTinCaNhanViewModel
+@{
+    ViewBag.Title = "Thông tin cá nhân";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Thông tin cá nhân – Hệ thống quản lý CDR</title>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background: linear-gradient(135deg,#00D9B5 0%,#0D6EFD 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI',Tahoma,sans-serif;
+        }
+
+        .profile-card {
+            width: 100%;
+            max-width: 760px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,.25);
+            padding: 34px 38px;
+        }
+
+        .avatar {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: #0D6EFD;
+            color: #fff;
+            font-size: 34px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+        }
+
+        .info-row {
+            display: flex;
+            padding: 8px 0;
+            border-bottom: 1px dashed #e3e6ea;
+        }
+
+        .info-label {
+            width: 180px;
+            font-weight: 600;
+            color: #6c757d;
+        }
+
+        .stat-box {
+            background: #f1f6ff;
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+
+            .stat-box h4 {
+                font-weight: 700;
+                color: #0D6EFD;
+                margin: 0;
+            }
+    </style>
+</head>
+<body>
+    <div class="profile-card">
+        <div class="avatar">@((Model.HoTen ?? "?").Split(' ').LastOrDefault())</div>
+        <h4 class="text-center text-primary mb-1">@Model.HoTen</h4>
+        <p class="text-center text-muted mb-4">
+            <span class="label label-primary" style="font-size:12px; padding:4px 8px;">@Model.VaiTro</span>
+            &nbsp; @Model.TaiKhoan
+        </p>
+
+        <div class="info-row"><div class="info-label">Email</div><div>@(Model.Email ?? "—")</div></div>
+        @if (!string.IsNullOrEmpty(Model.MaSV))
+        {
+            <div class="info-row"><div class="info-label">MSSV</div><div>@Model.MaSV</div></div>
+            <div class="info-row"><div class="info-label">Lớp</div><div>@Model.Lop</div></div>
+        }
+        @if (!string.IsNullOrEmpty(Model.BoMon))
+        {
+            <div class="info-row"><div class="info-label">Bộ môn</div><div>@Model.BoMon</div></div>
+        }
+
+        <div class="row text-center" style="margin:20px 0;">
+            @if (!string.IsNullOrEmpty(Model.MaSV))
+            {
+                <div class="col-md-4"><div class="stat-box"><h4>@Model.SoMon</h4><small>Học phần</small></div></div>
+                <div class="col-md-4"><div class="stat-box"><h4>@Model.SoMonDat</h4><small>CĐR ĐẠT</small></div></div>
+                <div class="col-md-4"><div class="stat-box"><h4>@Model.GPA.ToString("0.##")</h4><small>GPA trung bình</small></div></div>
+            }
+            else
+            {
+                <div class="col-md-6"><div class="stat-box"><h4>@Model.SoLopDay</h4><small>Lớp được phân công</small></div></div>
+                <div class="col-md-6"><div class="stat-box"><h4>@Model.SoLopChuNhiem</h4><small>Lớp chủ nhiệm</small></div></div>
+            }
+        </div>
+
+        <h6 class="text-uppercase text-muted">Đổi mật khẩu</h6>
+        @if (TempData["ThongBao"] != null)
+        {<div class="alert alert-success py-2">@TempData["ThongBao"]</div>}
+        @if (TempData["LoiMK"] != null)
+        {<div class="alert alert-danger py-2">@TempData["LoiMK"]</div>}
+        @if (Session["BatBuocDoiMK"] != null)
+        {<div class="alert alert-warning py-2">Đây là lần đăng nhập đầu (hoặc mật khẩu vừa được đặt lại). Bạn cần đổi mật khẩu trước khi sử dụng hệ thống.</div>}
+        @using (Html.BeginForm("DoiMatKhau", "Account", new { area = "" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="mb-2">
+                <label for="matKhauHienTai" class="form-label">Mật khẩu hiện tại</label>
+                <input type="password" id="matKhauHienTai" name="matKhauHienTai" class="form-control" autocomplete="current-password" required />
+            </div>
+            <div class="mb-2">
+                <label for="matKhauMoi" class="form-label">Mật khẩu mới (ít nhất 6 ký tự)</label>
+                <input type="password" id="matKhauMoi" name="matKhauMoi" class="form-control" autocomplete="new-password" minlength="6" required />
+            </div>
+            <div class="mb-3">
+                <label for="xacNhan" class="form-label">Nhập lại mật khẩu mới</label>
+                <input type="password" id="xacNhan" name="xacNhan" class="form-control" autocomplete="new-password" minlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Đổi mật khẩu</button>
+        }
+
+        <p class="text-center" style="margin:20px 0 0;">
+            <a href="javascript:history.back()">← Quay lại</a>
+        </p>
+    </div>
+</body>
+</html>

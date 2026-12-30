@@ -1,0 +1,28 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.HocPhanTBMDto>
+@{ ViewBag.Title = "Quản lý học phần"; }
+<h2>Học phần thuộc khoa quản lý</h2>
+@if (TempData["ThongBao"] != null)
+{<div class="alert alert-success">@TempData["ThongBao"]</div>}
+@if (TempData["Loi"] != null)
+{<div class="alert alert-danger">@TempData["Loi"]</div>}
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr><th>Mã HP</th><th>Mã tự quản</th><th>Tên môn</th><th>Khối KT</th><th>Số TC</th><th>Loại</th><th>Cốt lõi</th><th>CTĐT</th><th></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var h in Model)
+        {
+            <tr>
+                <td><b>@h.MaHocPhan</b></td>
+                <td>@h.MaTuQuan</td>
+                <td>@h.TenMonHoc</td>
+                <td>@h.KhoiKienThuc</td>
+                <td>@h.SoTinChi</td>
+                <td>@h.LoaiHP</td>
+                <td>@(h.LaHocPhanCotLoi ? "✔" : "")</td>
+                <td>@h.MaCTDT</td>
+                <td>@Html.ActionLink("Sửa", "Sua", new { MaHocPhan = h.MaHocPhan }, new { @class = "btn btn-sm btn-primary" })</td>
+            </tr>
+        }
+    </tbody>
+</table>

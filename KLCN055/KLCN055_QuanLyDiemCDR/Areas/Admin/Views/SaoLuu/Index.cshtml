@@ -1,0 +1,74 @@
+@using KLCN055_QuanLyDiemCDR.Areas.Admin.Controllers
+@model List<BanSaoLuuDto>
+@{ ViewBag.Title = "Sao lưu & khôi phục"; }
+
+<div class="page-card">
+    <h2 class="page-title">Sao lưu & khôi phục CSDL</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    <p>CSDL đang dùng: <b>@ViewBag.TenCSDL</b> &nbsp; · &nbsp; Thư mục lưu bản sao (trên máy chủ SQL Server): <code>@ViewBag.ThuMuc</code></p>
+
+    @using (Html.BeginForm("SaoLuuNgay", "SaoLuu", new { area = "Admin" }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <button class="btn btn-them">Sao lưu ngay</button>
+    }
+
+    <div class="table-responsive" style="margin-top:16px">
+        <table class="table table-cdr" style="margin-bottom:0">
+            <thead><tr><th>Tên file</th><th>Thời điểm tạo</th><th class="text-center">Dung lượng</th><th style="width:140px">Thao tác</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-muted">Chưa có bản sao lưu nào.</td></tr>
+                }
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td>@b.TenFile</td>
+                        <td>@b.NgayTao.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-center">@((b.DungLuong / 1024.0 / 1024.0).ToString("0.0")) MB</td>
+                        <td>
+                            <button type="button" class="btn btn-xoa btn-sm btn-khoi-phuc" data-ten="@b.TenFile">Khôi phục</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal" id="modalKhoiPhuc" tabindex="-1" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000">
+    <div style="background:#fff;max-width:480px;margin:80px auto;border-radius:6px;padding:20px 24px">
+        <h4>Khôi phục CSDL</h4>
+        <p class="text-danger"><b>Thao tác này ghi đè toàn bộ dữ liệu hiện tại và không thể hoàn tác.</b></p>
+        <p>Đang khôi phục từ file: <b id="kpTenFile"></b></p>
+        @using (Html.BeginForm("KhoiPhuc", "SaoLuu", new { area = "Admin" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="TenFile" id="kpTenFileInput" />
+            <div class="form-group">
+                <label>Gõ đúng tên CSDL (@ViewBag.TenCSDL) để xác nhận</label>
+                <input class="form-control" name="XacNhanTenCSDL" required />
+            </div>
+            <div style="text-align:right;margin-top:14px">
+                <button type="button" class="btn btn-default" onclick="document.getElementById('modalKhoiPhuc').style.display='none'">Hủy</button>
+                <button class="btn btn-xoa">Khôi phục ngay</button>
+            </div>
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(document).on('click', '.btn-khoi-phuc', function () {
+            var ten = $(this).data('ten');
+            $('#kpTenFile').text(ten);
+            $('#kpTenFileInput').val(ten);
+            $('#modalKhoiPhuc').show();
+        });
+    </script>
+}

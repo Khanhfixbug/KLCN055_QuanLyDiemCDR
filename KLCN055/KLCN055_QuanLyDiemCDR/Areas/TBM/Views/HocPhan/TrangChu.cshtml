@@ -1,0 +1,41 @@
+﻿@model List<KLCN055_QuanLyDiemCDR.Areas.TBM.Data.DTOs.CTDTBoMonDto>
+@{ ViewBag.Title = "Trang chủ TBM"; }
+
+<div class="page-card">
+    <h2 class="page-title">Chương trình đào tạo có học phần thuộc bộ môn của tôi</h2>
+    @if (TempData["ThongBao"] != null)
+    {<div class="alert alert-success">@TempData["ThongBao"]</div>}
+    @if (TempData["Loi"] != null)
+    {<div class="alert alert-danger">@TempData["Loi"]</div>}
+
+    @if (Model == null || Model.Count == 0)
+    {
+        <div class="alert alert-warning">
+            Bộ môn của bạn chưa được BCN Khoa phân học phần trong CTĐT nào.
+            Vui lòng liên hệ BCN Khoa để được phân công môn.
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var c in Model)
+            {
+                <div class="col-md-4" style="margin-bottom:16px">
+                    <div style="border:1px solid #e3e6e8;border-radius:6px;padding:16px;background:#fbfcfd;height:100%">
+                        <h4 style="margin-top:0;color:#2c3e50">@c.TenCTDT</h4>
+                        <p style="color:#777;font-size:13px;margin-bottom:6px">
+                            Mã: <b>@c.MaCTDT</b> · Năm BH: @c.NamBanHanh<br />
+                            Khoa quản lý: @c.KhoaQuanLy
+                        </p>
+                        <p style="font-size:14px;margin-bottom:12px">
+                            <span class="badge-role" style="background:#5cb85c">@c.SoMonCuaBoMon môn thuộc bộ môn bạn</span>
+                            <span style="color:#999;font-size:12px"> / tổng @c.TongSoMon môn</span>
+                        </p>
+                        <a href="@Url.Action("DanhMuc", new { area = "TBM", maCTDT = c.MaCTDT })"
+                           class="btn btn-ducuong btn-sm">Xem học phần →</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

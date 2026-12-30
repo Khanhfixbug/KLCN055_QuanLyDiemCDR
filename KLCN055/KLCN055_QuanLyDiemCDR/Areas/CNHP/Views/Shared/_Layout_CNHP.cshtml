@@ -1,0 +1,195 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title – CNHP | QL Điểm CDR</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            padding-top: 70px;
+            background: #f5f6fa;
+        }
+
+        .card-stat {
+            background: #fff;
+            border-radius: 6px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12);
+            margin-bottom: 15px;
+        }
+
+            .card-stat h3 {
+                margin: 0;
+                font-size: 28px;
+            }
+
+        .table-cnhp > thead > tr > th {
+            background: #34495e;
+            color: #fff;
+        }
+
+        .btn-margin {
+            margin-right: 4px;
+        }
+
+        .bai-card {
+            background: #fff;
+            border: 1px solid #e3e6ea;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .tong-ty-le {
+            font-weight: bold;
+        }
+
+            .tong-ty-le.ok {
+                color: #27ae60;
+            }
+
+            .tong-ty-le.bad {
+                color: #c0392b;
+            }
+
+        .modal-wide {
+            width: 960px;
+            max-width: 95%;
+        }
+
+        /* Khối người dùng trên thanh menu: tên dài thì cắt "..." (di chuột xem đủ), không đẩy menu xuống dòng */
+        .cnhp-user {
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .cnhp-user .cnhp-ten {
+                display: inline-block;
+                max-width: 260px;   /* đủ cho tên 4-5 chữ; tên quá dài mới cắt "..." */
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                vertical-align: bottom;
+            }
+
+        footer.cnhp-footer {
+            margin: 30px 0;
+            text-align: center;
+            color: #8a939b;
+            font-size: 12px;
+        }
+    </style>
+
+    <!-- ==========================================================
+         jQuery + Bootstrap + helper cnhp NẠP TẠI HEAD
+         để mọi <script> inline trong partial (giữa thân trang)
+         đều dùng được $ và cnhp ngay khi chạy — hết lỗi thứ tự nạp.
+         ========================================================== -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+    @Html.AntiForgeryToken()
+    <script>
+        // Mọi POST đều được AntiForgeryGlobalAttribute kiểm tra: gửi kèm token cho các lệnh AJAX của jQuery
+        $.ajaxSetup({ headers: { 'X-Request-Verification-Token': $('input[name="__RequestVerificationToken"]').last().val() } });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/js/bootstrap.min.js"></script>
+    <script>
+        window.cnhp = {
+            post: function (url, data) {
+                return $.ajax({ url: url, type: 'POST', contentType: 'application/json; charset=utf-8', data: JSON.stringify(data || {}) });
+            },
+            get: function (url, data) {
+                return $.ajax({ url: url, type: 'GET', dataType: 'json', data: data });
+            },
+            baoLoi: function (xhr) {
+                var msg = 'Có lỗi xảy ra.';
+                try { if (xhr && xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message; } catch (e) { }
+                alert(msg);
+            },
+            badge: function (tt) {
+                var map = { 'Draft': 'label-default', 'Locked': 'label-warning', 'ChoDuyet': 'label-info', 'DaDuyet': 'label-success', 'TuChoi': 'label-danger' };
+                return '<span class="label ' + (map[tt] || 'label-default') + '">' + (tt || 'Draft') + '</span>';
+            },
+            fmtDate: function (v) {
+                if (!v) return '';
+                var m = /\/Date\((\d+)/.exec(v);
+                if (!m) return v;
+                var d = new Date(parseInt(m[1]));
+                return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear()
+                    + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+            }
+        };
+    </script>
+</head>
+<body>
+    <nav class="navbar navbar-inverse navbar-fixed-top" id="cnhpNavbar">
+        <div class="container-fluid">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#cnhpNav">
+                    <span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
+                </button>
+                @Html.ActionLink("QL Điểm CDR – CNHP", "Index", "Home", new { area = "CNHP" }, new { @class = "navbar-brand" })
+            </div>
+            <div class="collapse navbar-collapse" id="cnhpNav">
+                <ul class="nav navbar-nav">
+                    <li>@Html.ActionLink("Trang chủ", "Index", "Home", new { area = "CNHP" }, null)</li>
+                    <li>@Html.ActionLink("Học phần", "Index", "HocPhan", new { area = "CNHP" }, null)</li>
+                    <li>@Html.ActionLink("Thi tập trung", "Index", "DotThi", new { area = "CNHP" }, null)</li>
+                    <li>@Html.ActionLink("Tiến độ duyệt điểm", "Index", "TienDoDuyetDiem", new { area = "CNHP" }, null)</li>
+                    <li>
+                        @Html.ActionLink("Lớp giảng dạy", "Index", "GiangVien",
+                            new { area = "GiangVien" },
+                            new { title = "Các lớp học phần tôi đang giảng dạy (chức năng giảng viên)" })
+                    </li>
+                </ul>
+                <ul class="nav navbar-nav navbar-right">
+                    <li>
+                        @{ var tenNguoiDung = Session["HoTen"] as string ?? Session["TaiKhoan"] as string ?? ""; }
+                        @* div thay cho p: p không được chứa form (nút Chuyển sang) nên trình duyệt đẩy form ra ngoài, làm nút lệch *@
+                        <div class="navbar-text cnhp-user">
+                            <span class="label label-info">@(Session["VaiTro"] as string ?? "")</span>
+                            <b class="cnhp-ten" title="@tenNguoiDung">@tenNguoiDung</b>
+                            @Html.Partial("_ChuyenVaiTro")
+                        </div>
+                    </li>
+                    <li>@Html.ActionLink("Đăng xuất", "DangXuat", "Account", new { area = "" }, null)</li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <script>
+        // Thanh menu cố định: màn hình hẹp vẫn có thể xuống 2 dòng, nên đệm phần thân bằng đúng chiều cao thanh menu
+        (function () {
+            function demThan() { document.body.style.paddingTop = (document.getElementById('cnhpNavbar').offsetHeight + 10) + 'px'; }
+            demThan();
+            window.addEventListener('resize', demThan);
+            window.addEventListener('load', demThan);
+        })();
+    </script>
+
+    <div class="container body-content">
+        @if (TempData["Loi"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible">
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                <b>Lỗi:</b> @TempData["Loi"]
+            </div>
+        }
+        @if (TempData["ThongBao"] != null)
+        {
+            <div class="alert alert-success alert-dismissible">
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                <b>Thông báo:</b> @TempData["ThongBao"]
+            </div>
+        }
+        @RenderBody()
+        <footer class="cnhp-footer">KLCN055 – Hệ thống quản lý điểm theo chuẩn đầu ra (OBE) · Khu vực Chủ nhiệm học phần</footer>
+    </div>
+
+    @Html.Partial("_ModalsLop")
+
+    @RenderSection("scripts", required: false)
+</body>
+</html>
