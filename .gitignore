@@ -1,3 +1,4 @@
+
 # Visual Studio
 .vs/
 *.suo
@@ -31,3 +32,10 @@ Desktop.ini
 
 # Script cập nhật CSDL: chỉ giữ trên máy, không đưa lên GitHub
 CapNhat_SQL/
+
+# Cau hinh rieng cua tung may - KHONG DAY LEN GITHUB
+**/appsettings.local.config
+**/secrets.config
+
+# File cau hinh rieng cua WinForms (neu chua thong tin bi mat)
+**/App.local.config
